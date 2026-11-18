@@ -14,6 +14,7 @@ All notable changes to this tmux configuration will be documented in this file.
 ### Update
 
 - `dotup` checks the model-router marketplace clone against GitHub after Claude Code's own update, which has reported success while keeping a stale clone, and fast-forwards it when behind; the reload of the idle sessions is gated on the installed version changing. The Neovim lockfile backup keeps one stash instead of one per run (22 had accumulated). Skipped steps are listed in the final line; the Herdr step says whether the installed binary is current (herdr.dev's release manifest). A tracked file restored after a stray delete is quoted (paths with spaces).
+- Windows: `dotup` exists for Git Bash too (`~/.bashrc`), which is the shell Herdr's popups and Claude Code's shell tool use there, so "run dotup" in a Windows Claude Code session works as on the Mac.
 - Windows: rerunning `install.ps1` (`C-a C-u`) now updates an installed model-router plugin and reloads the idle Claude Code sessions, upgrades the gh extensions, and writes a `dotup` function into the PowerShell profile. The Herdr config rendered on Windows keeps agents under their workspace by default, as on Unix, and its plugin carries the menu entries (palette, projects, notes, help).
 - `doctor` checks Python reads UTF-8 from a pipe, says when curses (the usage card) or quota-axi (its live limits) is missing, notes the Herdr skill for Claude Code, and does not require tmux on Windows.
 

@@ -247,7 +247,8 @@ Rerunning `install.ps1` updates the checkouts, re-renders the Herdr config,
 updates the model-router plugin and the gh extensions and reloads the idle
 Claude Code sessions, the way `dotup` does on Unix; `C-a C-u` runs it from
 Herdr, and the installer writes a `dotup` function into the PowerShell profile
-that does the same from any window. Administrator rights are optional (winget
+and into `~/.bashrc` for Git Bash, so `dotup` works in any window, and "run dotup"
+works in a Claude Code session there (its shell tool is Git Bash). Administrator rights are optional (winget
 and the font install may ask); Herdr can stay open:
 
 ```powershell

@@ -467,6 +467,15 @@ if ($profileContent -notmatch 'function dotup') {
     Add-Content $PROFILE "`n# --- dotup: update the workbench (install.ps1 again) ---"
     Add-Content $PROFILE "function dotup { & `"$tmuxPath\install.ps1`" }"
 }
+# The same dotup for Git Bash, which Herdr's popups and Claude Code's shell tool run on Windows: "run dotup" works there too.
+$bashrc = Join-Path $HOME ".bashrc"
+$bashrcContent = if (Test-Path $bashrc) { Get-Content $bashrc -Raw } else { "" }
+if ($bashrcContent -notmatch 'workbench: dotup') {
+    $winInstaller = ($tmuxPath + "\install.ps1") -replace '\\', '/'
+    Add-Content $bashrc "`n# --- workbench: dotup for Git Bash (install.ps1 again) ---"
+    Add-Content $bashrc "dotup() { powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$winInstaller`" `"`$@`"; }"
+    Add-Content $bashrc "dotcheck() { echo 'dotcheck is Unix only; dotup pulls and re-renders, and the Herdr config check runs inside it'; }"
+}
 
 # --- Herdr -----------------------------------------------
 # Herdr (herdr.dev) is the desktop multiplexer: installed unless INSTALL_HERDR=0,
