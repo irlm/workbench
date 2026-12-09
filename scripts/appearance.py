@@ -233,6 +233,7 @@ def select_theme(identifier, root=ROOT, directory=None):
     atomic_write(directory / 'theme', identifier + '\n')
     apply_tmux(identifier, theme)
     apply_herdr(directory, root)
+    apply_herdr_app(identifier, root)
     return theme
 
 
@@ -255,6 +256,45 @@ def apply_herdr(directory, root=ROOT):
     # The pick was made here: the renderer must not read the theme it finds
     # installed (the previous pick) as one chosen in Herdr's settings.
     return subprocess.run(['bash', str(renderer)], env=dict(os.environ, WORKBENCH_THEME_PICK='1'),
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def herdr_app_home():
+    return Path(os.environ.get('HERDR_APP_HOME', str(Path.home() / '.config/herdr-app')))
+
+
+def herdr_app_theme(identifier, theme):
+    """A palette as a Herdr app theme (themes/<name>.json): the terminal
+    colours, and the panel colours the app would otherwise derive."""
+    c = theme['colors']
+    ansi = [c['selection'], c['red'], c['green'], c['yellow'], c['blue'], c['magenta'], c['cyan'], c['foreground'],
+            c['muted'], c['red'], c['green'], c['yellow'], c['blue'], c['magenta'], c['cyan'], c['foreground']]
+    return {
+        'background': c['background'], 'foreground': c['foreground'], 'selection': c['selection'],
+        'cursor': c['accent'], 'ansi': ansi,
+        'colors': {
+            'surface': c['background'], 'chrome': c['background'], 'popover': c['background'],
+            'raised': c['selection'], 'hover': c['selection'], 'border': c['selection'], 'input': c['selection'],
+            'muted': c['muted'], 'dim': c['muted'], 'accent': c['accent'], 'accent_foreground': c['background'],
+            'working': c['yellow'], 'blocked': c['red'], 'done': c['green'], 'idle': c['muted'], 'unknown': c['muted'],
+        },
+    }
+
+
+def apply_herdr_app(identifier, root=ROOT):
+    """Every palette as a theme the Herdr app offers (wb-<id>), and the pick
+    selected in its window. Nothing is written where the app is not installed."""
+    home = herdr_app_home()
+    if not home.is_dir():
+        return False
+    themes = home / 'themes'
+    themes.mkdir(exist_ok=True)
+    for name, theme in catalog(root).items():
+        atomic_write(themes / f'wb-{name}.json', json.dumps(herdr_app_theme(name, theme), indent=2) + '\n')
+    if not shutil.which('herdr-app'):
+        return False
+    # A non-zero exit means no window is open; the theme is picked up when one is.
+    return subprocess.run(['herdr-app', 'do', 'app.theme', '--name', f'wb-{identifier}'],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 

@@ -289,5 +289,26 @@ class PrefixModTests(HerdrAppFixture):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+class ThemeTests(HerdrAppFixture):
+    def test_applying_a_theme_under_the_app_selects_it_in_the_window(self):
+        self.fake_app()
+        self.fake('tmux', 'exit 1')   # no tmux server: the live one must not be re-themed by a test
+        self.app_home.mkdir()
+        env = dict(self.env, HERDR_CONFIG_PATH=str(self.root / 'absent.toml'))
+        result = subprocess.run(['python3', str(REPO / 'scripts/appearance.py'), 'apply', 'nord'], env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        written = json.loads((self.app_home / 'themes/wb-nord.json').read_text())
+        self.assertEqual(written['background'], '#2e3440')
+        self.assertTrue((self.app_home / 'themes/wb-dracula.json').is_file())
+        self.assertIn('herdr-app do app.theme --name wb-nord', self.calls())
+
+    def test_without_the_app_installed_no_theme_folder_is_created(self):
+        self.fake('tmux', 'exit 1')
+        env = dict(self.env, HERDR_CONFIG_PATH=str(self.root / 'absent.toml'))
+        result = subprocess.run(['python3', str(REPO / 'scripts/appearance.py'), 'apply', 'nord'], env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.app_home.exists())
+
+
 if __name__ == '__main__':
     unittest.main()

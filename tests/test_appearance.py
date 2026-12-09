@@ -39,6 +39,17 @@ class AppearanceTests(unittest.TestCase):
                     with self.subTest(theme=identifier, role=role, surface=surface):
                         self.assertGreaterEqual(contrast(colors[role], colors[surface]), 4.5)
 
+    def test_every_palette_renders_an_app_theme_with_sixteen_ansi_colours(self):
+        for identifier, theme in appearance.catalog().items():
+            with self.subTest(theme=identifier):
+                rendered = appearance.herdr_app_theme(identifier, theme)
+                self.assertEqual(len(rendered['ansi']), 16)
+                self.assertEqual(rendered['colors']['blocked'], theme['colors']['red'])
+                self.assertEqual(rendered['colors']['working'], theme['colors']['yellow'])
+                self.assertEqual(rendered['background'], theme['colors']['background'])
+                self.assertEqual(rendered['ansi'][7], theme['colors']['foreground'])
+                self.assertEqual(rendered['ansi'][1], rendered['ansi'][9])
+
     def test_lazygit_keeps_red_readable_on_selected_lines(self):
         nord = appearance.catalog()['nord']
         styles = appearance.lazygit_theme(nord)['gui']['theme']
