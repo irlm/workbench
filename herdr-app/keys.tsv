@@ -31,9 +31,6 @@ L	Resize right	pane.resize	{"direction":"right"}	yes
 }	Swap pane down	pane.swap	{"direction":"down"}	yes
 <	Move tab left	tab.move	{"by":-1}	
 >	Move tab right	tab.move	{"by":1}	
-,	Rename tab	tab.rename		
-.	Rename space	space.rename		
-N	New space	space.new		
 S	Space and tab picker	mod.open	{"name":"picker"}	
 W	Go to a space or tab	mod.open	{"name":"picker"}	
 Q	Close space	space.close		

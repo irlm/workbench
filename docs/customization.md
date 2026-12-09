@@ -46,7 +46,7 @@ set -g @ai_command my-ai-wrapper
 set -g @cpu_process_threshold 30
 ```
 
-Under Herdr, where there is no tmux option store, the same names go in `~/.config/tmux-user/options.env` as `popup_size=90%` lines; see [Herdr](herdr.md).
+Under Herdr, where there is no tmux option store, the same names go in `~/.config/tmux-user/options.env` as `popup_size=90%` lines; see [Herdr](herdr.md). The Herdr app reads the same file; its files live in `~/.config/herdr-app` (`HERDR_APP_HOME` moves them, the tests use it) and its app-command keys are the rows of `herdr-app/keys.tsv`; see [Herdr app](herdr-app.md).
 
 Reload with `C-a r`. The compact profile keeps a smaller history and status area; narrow clients automatically omit system metrics. ASCII mode replaces custom status icons and uses simple pane borders. Existing pane history is not trimmed until panes are recreated.
 
@@ -107,7 +107,7 @@ python3 ~/.config/tmux/scripts/special_days.py --play july-4
 
 Press **`C-a F`** for a searchable command palette. It shows each action's key and dependency availability. **`C-a ?`** shows one grouped shortcut reference. It uses the popup’s actual interior width: one column below 96 cells, two columns from 96–143, and three columns from 144 upward. Keys and descriptions align within each column; long descriptions wrap with a hanging indent. Main tmux shortcuts come first, followed by tool-specific references. Scrolling and search remain available in `less`. Close and reopen after resizing the terminal.
 
-`actions.tsv` is the shared registry for popup bindings, the palette, and action help; its `hosts` column says whether a row applies to tmux, Herdr, or both, and an optional `size` column (`100x36` in cells, or percentages) fits one popup to its content instead of the shared `@popup_size`. `help.tsv` supplies the remaining shortcuts with the same column. The renderer is `scripts/help.py`; `cheatsheet.txt` is a plain-text fallback generated with `python3 scripts/help.py --width 100 --plain`. Dependency availability stays in the command palette.
+`actions.tsv` is the shared registry for popup bindings, the palette, and action help; its `hosts` column says where a row applies: `all`, or a comma-separated list of `tmux`, `herdr` (the TUI) and `herdr-app` (the desktop app); a `where` column marks rows that run on the focused terminal's machine under the app (`target`: git, docker, the monitor, the shell, update, review; empty rows run on this computer); and an optional `size` column (`100x36` in cells, or percentages) fits one popup to its content instead of the shared `@popup_size`. `help.tsv` supplies the remaining shortcuts with the same column. The renderer is `scripts/help.py`; `cheatsheet.txt` is a plain-text fallback generated with `python3 scripts/help.py --width 100 --plain`. Dependency availability stays in the command palette.
 
 Search, AI, SSH, manual, tldr, and rename prompts now read input inside their popup/window. Text is passed as arguments, so quotes and shell expressions remain literal. Use SSH aliases for ports, jump hosts and other options. For a custom AI provider, point `@ai_command` at a wrapper executable; the default `claude` command is invoked with `-p`.
 

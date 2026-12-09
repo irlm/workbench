@@ -12,7 +12,7 @@ installed checkout clean and put personal settings in `~/.config/tmux-user/local
 
 | Mode | Best for | Entry point | Notes |
 |------|----------|-------------|-------|
-| Default (`--agent`) | the workbench on macOS or Debian/Ubuntu-style Linux | `install.sh` | Herdr, tmux, Helix with this repo's config, the tools, popups and agent keys, the shell integration and the font; no toolchains, no Docker. `--no-herdr` for tmux only, `--nvim` for Neovim too |
+| Default (`--agent`) | the workbench on macOS or Debian/Ubuntu-style Linux | `install.sh` | Herdr, tmux, Helix with this repo's config, the tools, popups and agent keys, the shell integration and the font; no toolchains, no Docker. `--no-herdr` for tmux only, `--no-herdr-app` without the desktop app, `--nvim` for Neovim too |
 | Full (`--full`) | a complete dev machine | `install.sh --full` | the default plus the toolchains (Rust, Go, Node, Java, Scala with Metals), Docker and the complete shell setup, through `setup.sh` (multi-distro, WSL-aware) |
 | Server (`--server`) | remote hosts, minimal systems, or lightweight personal boxes | `install.sh --server` | keeps tmux + Helix light, skips Docker and oh-my-posh, and avoids heavy language-server setup; `--nvim` adds a light Neovim |
 | Windows | PowerShell workstation setup | `install.ps1` | the same default: Herdr, Helix, CLI tools, fonts; `$env:INSTALL_FULL = "1"` adds the toolchains and Docker Desktop, `INSTALL_NVIM=1` adds Neovim; for tmux itself, use WSL |
@@ -80,7 +80,11 @@ multiplexer: the default and full installs on macOS and Linux and the Windows
 installer install it and configure it with the same prefix, keys, popups and
 theme as tmux. `--no-herdr` (Windows: `INSTALL_HERDR=0`) leaves it out;
 `--server --herdr` adds it to a server. An already installed Herdr is
-configured without asking, and `dotup` keeps it current. Both can run from inside a Herdr pane; the server reloads the
+configured without asking, and `dotup` keeps it current. The same holds for
+the [Herdr app](herdr-app.md), the native desktop program: a desktop install
+puts it in (`--no-herdr-app` leaves it out, `--server --herdr-app` adds it to
+a server), an app that is already there is configured, and `dotup` refreshes
+its files and, in a full run from outside the app, updates `hc`. Both can run from inside a Herdr pane; the server reloads the
 configuration in place (see [Herdr: while Herdr is running](herdr.md#while-herdr-is-running)). tmux is installed on
 desktops as well, for plain sessions and because the SSH flow uses it.
 
@@ -182,6 +186,7 @@ Shell integration uses the selected Bash or Zsh shell and preserves personal rc 
 2. relinks the Helix config and regenerates the managed shell file (new defaults such as `EDITOR`)
 3. installs, updates and cleans the tmux plugins, and reloads a running tmux
 4. updates Herdr when it is older than the configuration needs (always in a full run), re-renders and reloads its config and plugin, and refreshes the Claude Code skill
+5. where the Herdr app is configured from this repo, re-renders its prefix mod, keys, layout and themes (`scripts/herdr-app-config.sh`; the app picks the files up without a restart) and, in a full run from a terminal outside the app, runs `hc update`
 5. updates the `gh` extensions and, in a full run, upgrades the managed Homebrew tools
 6. in a full run, updates the model-router plugin when it is installed
 7. runs the health check (`dotcheck` on its own) and names anything missing or wrong

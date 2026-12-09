@@ -230,6 +230,18 @@ class RendererTests(HerdrAppFixture):
         self.assertEqual(rows[('r', 'wb.reload')]['kind'], 'reload')
         self.assertNotIn(('C-s', 'save-sessions'), rows)   # tmux-only rows stay out
 
+    def test_no_key_is_bound_twice_in_the_app(self):
+        keys = [r['key'] for r in self.bindings()['rows']]
+        doubled = sorted({k for k in keys if keys.count(k) > 1})
+        self.assertEqual(doubled, [], f'bound twice: {doubled}')
+
+    def test_help_renders_the_app_title_on_request(self):
+        result = subprocess.run([sys.executable, str(REPO / 'scripts/help.py'), '--plain', '--width', '100', '--host', 'herdr-app'],
+                                text=True, capture_output=True, env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('HERDR APP SHORTCUTS', result.stdout)
+        self.assertIn('Minimise the window', result.stdout)
+
     def test_keys_json_merge_keeps_personal_entries_and_is_idempotent(self):
         self.fake_app()
         self.app_home.mkdir(); (self.app_home / 'layouts').mkdir(); (self.app_home / 'mods').mkdir()

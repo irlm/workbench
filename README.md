@@ -5,6 +5,7 @@ One terminal setup for working beside coding agents, on macOS, Linux and Windows
 ## What This Project Is
 
 - **Herdr on the desktop.** The multiplexer with an agent sidebar: it shows which Claude Code or Codex pane is working, blocked or done, and conversations come back after a restart. The installer sets it up with the `C-a` prefix, the popups and the theme; see the [Herdr guide](docs/herdr.md).
+- **The Herdr app too.** herdr.dev's native desktop app (`herdr-app`, with `hc` underneath) is the third host: `C-a` is the prefix there as well, the same popups open in a floating terminal over the layout, `C-a w` lists the agents of every machine in the sidebar, and the git, docker, monitor and shell popups run on the machine of the focused space. See the [Herdr app guide](docs/herdr-app.md).
 - **tmux on servers.** The same prefix and popups where Herdr is not an option. `C-a s` installs the config over SSH and, while a remote tmux is in front, your keys act there. tmux is installed on desktops too, for those sessions.
 - **Helix as the editor**, configured for reviewing agent-written code: send a selection to the agent, open the `file:line` it mentions, lazygit a key away. The separate [irlm/nvim](https://github.com/irlm/nvim) Neovim config stays available with `--nvim`.
 - **Agent workflow.** Under Herdr `C-a w` lists every agent with its state and task, `C-a C-d` reviews what it changed with the diff beside each file and sends a hunk back, `C-a C-g` gives each task its own worktree, `C-a C-r` reloads a plugin in every idle Claude Code session. Under Herdr the sidebar keeps agents under their workspace (or queues them by urgency with `herdr_agent_sort=priority`), shows the task each is on, and the size of the uncommitted work per workspace.
@@ -31,7 +32,7 @@ curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh -o /tm
 curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh | bash -s -- --server
 ```
 
-Flags: `--no-herdr` for a tmux-only desktop, `--nvim` for Neovim as a second editor, `--router` for the [model-router](https://github.com/irlm/model-router) plugin in Claude Code, `--agent` names the default. Nothing heavy arrives without `--full`.
+Flags: `--no-herdr` for a tmux-only desktop, `--no-herdr-app` to skip the Herdr desktop app (`--herdr-app` adds it to a server), `--nvim` for Neovim as a second editor, `--router` for the [model-router](https://github.com/irlm/model-router) plugin in Claude Code, `--agent` names the default. Nothing heavy arrives without `--full`.
 
 ### Windows (PowerShell)
 
@@ -104,7 +105,8 @@ Do not paste the macOS / Linux one-liner into PowerShell: `bash` there is the WS
 - [Installation guide](docs/installation.md)
 - [Usage and keybindings](docs/usage.md)
 - [Features and project layout](docs/features.md)
-- [Herdr](docs/herdr.md)
+- [Herdr TUI](docs/herdr.md)
+- [Herdr app](docs/herdr-app.md)
 - [Customization and diagnostics](docs/customization.md)
 
 ## Related Repo

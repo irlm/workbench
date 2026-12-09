@@ -189,7 +189,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--width', type=int, help='output width in terminal cells')
     parser.add_argument('--plain', action='store_true', help='omit terminal colors')
-    parser.add_argument('--host', choices=('tmux', 'herdr'), help='which multiplexer the keys belong to (default: detected)')
+    parser.add_argument('--host', choices=('tmux', 'herdr', 'herdr-app'), help='which multiplexer the keys belong to (default: detected)')
     parser.add_argument('--no-palette', action='store_true',
                         help='omit the F hint when the pager cannot hand over to the palette')
     parser.add_argument('--fill', action='store_true',

@@ -37,7 +37,8 @@ class WorkflowTests(unittest.TestCase):
                         TMUX_CONFIG_DIR=str(REPO), TMUX_DATA_DIR=str(self.root / 'data'),
                         TMUX_CACHE_DIR=str(self.root / 'cache'), TMUX=str(self.root / 'socket') + ',1,0',
                         TMUX_LOCAL_CONF=str(self.root / 'local.conf'), TMUX_THEME_DIR=str(self.root / 'theme'),
-                        HELIX_CONFIG_HOME=str(self.root / 'helix'), CLANGD_CONFIG_HOME=str(self.root / 'clangd'))
+                        HELIX_CONFIG_HOME=str(self.root / 'helix'), CLANGD_CONFIG_HOME=str(self.root / 'clangd'),
+                        HERDR_APP_HOME=str(self.root / 'herdr-app'))   # the theme apply must not reach the live app
 
     def executable(self, name, body):
         path = self.bin / name

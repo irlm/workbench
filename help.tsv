@@ -87,3 +87,4 @@ Agents	sidebar	State per agent, its helpers, context size, waiting mark	herdr-ap
 Windows & sessions	q	Minimise the window; everything keeps running	herdr-app
 Help & plugins	:	The app's command palette	herdr-app
 Help & plugins	r	Reload the workbench files in the app	herdr-app
+Agents	C-g	Worktree for a task: the app's dialog	herdr-app

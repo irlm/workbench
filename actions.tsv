@@ -26,7 +26,7 @@ w	agents	Agents: state, jump, read, prompt	fzf	herdr,herdr-app
 C-r	reload-agents	Reload plugins in idle Claude sessions	python3	herdr,herdr-app	72x12	
 C-b	last-agent	Back to the agent you last prompted	-	all	64x5	
 C-d	review	Review changes: diff, open, send	fzf&git	all		target
-C-g	worktree	Worktree for a task	fzf&git	all		
+C-g	worktree	Worktree for a task	fzf&git	tmux,herdr		
 s	ssh	SSH in new window	ssh	all		
 P	ssh-split	SSH in split pane	ssh	all		
 N	new-session	New session	-	all		

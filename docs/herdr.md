@@ -1,6 +1,11 @@
-﻿# Herdr
+﻿# Herdr TUI
 
-[Herdr](https://herdr.dev) is a terminal workspace manager built for coding
+> This guide covers **Herdr TUI**, the terminal program (`herdr`, 0.9.5). The
+> native desktop app that herdr.dev fronts since late 2026 (`herdr-app` and
+> `hc`) is a separate program with its own guide: [Herdr app](herdr-app.md).
+> Both can be installed side by side; they do not share agents or servers.
+
+[Herdr](https://herdr.dev/tui) is a terminal workspace manager built for coding
 agents: a sidebar shows which Claude Code or Codex pane is working, blocked or
 done, and agent conversations come back after the server restarts. Herdr is the
 desktop multiplexer of this setup; the installer configures it with the same

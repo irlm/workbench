@@ -30,6 +30,9 @@ class AppearanceTests(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory(prefix='tmux-appearance-')
         self.addCleanup(self.scratch.cleanup)
         self.directory = Path(self.scratch.name) / 'theme'
+        # The app step follows HERDR_APP_HOME; a test must never write themes into, or re-theme, the live app.
+        app_home = mock.patch.object(appearance, 'herdr_app_home', lambda: Path(self.scratch.name) / 'herdr-app')
+        app_home.start(); self.addCleanup(app_home.stop)
 
     def test_text_and_status_colors_contrast_on_normal_and_selected_rows(self):
         for identifier, theme in appearance.catalog().items():

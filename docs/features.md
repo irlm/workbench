@@ -2,9 +2,10 @@
 
 ## What This Repo Owns
 
-This repository is the terminal side of the environment: Herdr on the desktop, tmux on servers, one set of keys. It includes:
+This repository is the terminal side of the environment: Herdr (the TUI and the desktop app) on the desktop, tmux on servers, one set of keys across the three hosts. It includes:
 
 - the Herdr configuration template in `herdr/config.toml`, rendered with the popups by `scripts/herdr-config.sh` and `.ps1`
+- the Herdr app's prefix mod, key table, layout and notes in `herdr-app/`, installed into `~/.config/herdr-app` by `scripts/herdr-app-config.sh`
 - tmux configuration in `tmux.conf`
 - installer scripts for macOS, Linux, and Windows
 - helper scripts for popups, search, notes, prompts, and status bar segments
@@ -113,6 +114,8 @@ and the theme from `scripts/appearance.py`. Nothing needs compiling.
 | `scripts/prompt.sh` | lightweight bash prompt |
 | `scripts/prompt.zsh` | lightweight zsh prompt |
 | `scripts/herdr-config.sh` | render, validate and install the Herdr config and plugin |
+| `scripts/herdr-app-config.sh` | render the Herdr app's `bindings.js` from `actions.tsv` and `herdr-app/keys.tsv`, copy the `wb-*` mods, merge the `ctrl-a` keys, write the layout, notes and themes; `--print-bindings`, `--check` |
+| `herdr-app/mods/wb-prefix/` | the app's `C-a` prefix mod: script actions in a floating `hc` terminal (on the focused space's machine for `where=target` rows), app commands with tmux's repeat window, `?` for every key |
 | `scripts/herdr-config.ps1` | the same on Windows, with the popups through Git Bash or WSL |
 | `scripts/status_right.ps1` | the tab bar readings on Windows: network, CPU, memory, battery |
 | `scripts/herdr-navigate.sh` | `ctrl+hjkl` under Herdr: into Neovim when it runs in the pane, else focus the next pane |
