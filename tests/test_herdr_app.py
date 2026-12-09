@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -270,6 +271,22 @@ class RendererTests(HerdrAppFixture):
         self.assertEqual(result.returncode, 1)
         self.assertIn('SyntaxError', result.stderr)
         self.assertFalse((self.app_home / 'keys.json').exists())
+
+
+class PrefixModTests(HerdrAppFixture):
+    def test_the_prefix_mod_reads_the_rendered_bindings_and_passes_herdr_app_check(self):
+        source = (REPO / 'herdr-app/mods/wb-prefix/main.js').read_text()
+        self.assertIn('from "./bindings.js"', source)
+        for word in ('send-prefix', 'terminal.send_key', 'hc run', 'openOverlay', 'not installed on'):
+            self.assertIn(word, source.replace('["run",', 'hc run'))
+        if not shutil.which('herdr-app'):
+            self.skipTest('herdr-app is not installed: the mod cannot be checked here')
+        staged = self.root / 'mods' / 'wb-prefix'
+        shutil.copytree(REPO / 'herdr-app/mods/wb-prefix', staged)
+        rendered = self.run_script('scripts/herdr-app-config.sh', '--print-bindings')
+        (staged / 'bindings.js').write_text(rendered.stdout)
+        result = subprocess.run(['herdr-app', 'check', str(staged)], text=True, capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == '__main__':
