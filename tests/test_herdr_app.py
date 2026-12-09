@@ -259,7 +259,7 @@ class RendererTests(HerdrAppFixture):
         self.assertEqual(keys.stat().st_mtime_ns, stamp)
 
     def test_install_copies_mods_writes_layout_once_and_notes_once(self):
-        self.fake_app()
+        self.fake_app('case "$1" in --version) echo "herdr-app 0.1.21" ;; *) echo "{}" ;; esac')
         self.app_home.mkdir(); (self.app_home / 'layouts').mkdir()
         (self.app_home / 'layouts/main.json').write_text('{"id":"root","type":"row","preview":"mods/sheet-tabs/preview.svg","children":[]}')
         self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
@@ -267,6 +267,8 @@ class RendererTests(HerdrAppFixture):
         self.assertTrue((self.app_home / 'mods/wb-prefix/bindings.js').is_file())
         layout = json.loads((self.app_home / 'layouts/workbench.json').read_text())
         self.assertEqual(layout['title'], 'Workbench'); self.assertEqual(layout['preview'], 'layouts/workbench.svg')
+        # the app refuses a clone record without the version it was cloned from (seen on 2026-12-09)
+        self.assertEqual(layout['cloned_from'], {'name': 'main', 'version': '0.1.21'})
         self.assertTrue((self.app_home / 'layouts/workbench.svg').is_file())
         self.assertIn('AGENTS.local.md', [p.name for p in self.app_home.iterdir()])
         self.assertTrue((self.app_home / 'themes/wb-nord.json').is_file())

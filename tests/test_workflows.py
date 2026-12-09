@@ -854,7 +854,7 @@ class TmuxIntegrationTests(unittest.TestCase):
         # a fake one and a scratch config path keep the real session out.
         (wrappers / 'herdr').write_text('#!/bin/sh\nexit 0\n'); (wrappers / 'herdr').chmod(0o755)
         env = dict(os.environ, PATH=f'{wrappers}:' + os.environ['PATH'], TMUX_THEME_DIR=str(directory),
-                   HERDR_CONFIG_PATH=str(directory / 'herdr.toml'))
+                   HERDR_CONFIG_PATH=str(directory / 'herdr.toml'), HERDR_APP_HOME=str(directory / 'herdr-app'))
         for identifier, background in [('catppuccin', '#24273a'), ('contrast', '#20242e'), ('nord', '#2e3440')]:
             result = subprocess.run([sys.executable, str(REPO / 'scripts/appearance.py'), 'apply', identifier],
                                     env=env, capture_output=True, text=True)

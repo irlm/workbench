@@ -112,15 +112,17 @@ PY
 # personal edit afterwards is never overwritten (herdr-app do layout.reset is the way back).
 first_install=0
 if [ ! -f "$APP_HOME/layouts/workbench.json" ]; then
-    python3 - "$APP_HOME/layouts/main.json" "$APP_HOME/layouts/workbench.json" <<'PY' || exit 1
-import json, sys
+    # The clone record needs the version it was cloned from, or the app refuses the file.
+    app_version=$(herdr-app --version 2>/dev/null | sed -n 's/^herdr-app \([0-9][0-9.]*\).*/\1/p' | head -1)
+    APP_VERSION="${app_version:-0.0.0}" python3 - "$APP_HOME/layouts/main.json" "$APP_HOME/layouts/workbench.json" <<'PY' || exit 1
+import json, os, sys
 try:
     layout = json.load(open(sys.argv[1], encoding="utf-8"))
 except (OSError, ValueError):
     layout = {"id": "root", "type": "row", "children": []}
 layout["title"] = "Workbench"
 layout["preview"] = "layouts/workbench.svg"
-layout["cloned_from"] = {"name": "main"}
+layout["cloned_from"] = {"name": "main", "version": os.environ["APP_VERSION"]}
 with open(sys.argv[2], "w", encoding="utf-8") as stream:
     json.dump(layout, stream, indent=2)
     stream.write("\n")
