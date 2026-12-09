@@ -105,7 +105,9 @@ run_action() {
         special-days) python3 "$SCRIPT_DIR/special_days.py" --pick ;;
         editor-help|nvim-help)
             if [ -f "${NVIM_CONFIG_DIR:-$HOME/.config/nvim}/init.lua" ]; then
-                less -KR "$SCRIPT_DIR/../cheatsheet-helix.txt" "$SCRIPT_DIR/../cheatsheet-nvim.txt"
+                # Two files in one pager: the prompt names the way to the other one.
+                less -KR -P 'Cheatsheet %i of %m ?x| \:n\: Neovim:| \:p\: Helix. | q\: close' \
+                    "$SCRIPT_DIR/../cheatsheet-helix.txt" "$SCRIPT_DIR/../cheatsheet-nvim.txt"
             else
                 less -KR "$SCRIPT_DIR/../cheatsheet-helix.txt"
             fi ;;

@@ -47,7 +47,7 @@ CODE / LSP                 DIAGNOSTICS                 FORMAT
  gcO   comment above         [w     prev warning       Spc xX  buffer diagnostics
  Spc cr rename              Spc sd  all diagnostics    Spc cs  symbols
  Spc ca code action         Spc sD  buffer diagnostics Spc cS  LSP refs/defs
- Spc ss LSP symbols
+ Spc ss LSP symbols                                    :lsp restart restart LSP
  Spc sS workspace symbols
 ────────────────────────────────────────────────────────────────────────────────
 GIT                        FLASH (jump)                MOVE LINES
