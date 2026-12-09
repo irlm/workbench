@@ -3,7 +3,7 @@
 # so you can add a word before sending. The text goes as one bracketed paste,
 # so its newlines do not submit anything. Helix: `\a` on a selection. Shell:
 # `git diff | agent-send.sh`. The agent is the first Claude or Codex pane in
-# the current workspace (Herdr) or session (tmux).
+# the current workspace (Herdr TUI), space (Herdr app) or session (tmux).
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/lib.sh
@@ -20,9 +20,24 @@ agents.sort(key=lambda a: (a.get("workspace_id") != here, a.get("pane_id")))
 print(agents[0]["pane_id"] if agents else "", end="")')
         [ -n "$pane" ] || { echo 'No agent pane in Herdr.' >&2; exit 1; }
         herdr pane send-text "$pane" "$(printf '\033[200~%s\033[201~' "$text")" >/dev/null && { wb_remember_agent herdr "$pane"; echo "Sent to $pane"; } ;;
+    herdr-app)
+        # The first agent of the target's space (herdr-app ls), else of the
+        # first space with one; the text goes through hc send as one paste.
+        pane=$(herdr-app ls 2>/dev/null | python3 -c '
+import json, os, sys
+spaces = json.load(sys.stdin).get("spaces", [])
+here = os.environ.get("WB_TARGET_SPACE", "")
+spaces.sort(key=lambda s: s.get("id") != here)
+for space in spaces:
+    for tab in space.get("tabs", []):
+        for t in tab.get("terminals", []):
+            if t.get("status") or t.get("app"):
+                print(t["terminal"], end=""); sys.exit(0)')
+        [ -n "$pane" ] || { echo 'No agent in the Herdr app.' >&2; exit 1; }
+        hc send "$pane" "$text" >/dev/null && { wb_remember_agent herdr-app "$pane"; echo "Sent to $pane"; } ;;
     tmux)
         pane=$(tmux list-panes -s -F '#{pane_id} #{pane_current_command}' 2>/dev/null | awk '$2 ~ /^(claude|codex|node)$/ || $2 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ {print $1; exit}')
         [ -n "$pane" ] || { echo 'No agent pane in this tmux session.' >&2; exit 1; }
         printf '%s' "$text" | tmux load-buffer -b wb-agent-send - && tmux paste-buffer -p -d -b wb-agent-send -t "$pane" && { wb_remember_agent tmux "$pane"; echo "Sent to $pane"; } ;;
-    *) echo 'Not inside Herdr or tmux.' >&2; exit 1 ;;
+    *) echo 'Not inside Herdr, the Herdr app or tmux.' >&2; exit 1 ;;
 esac

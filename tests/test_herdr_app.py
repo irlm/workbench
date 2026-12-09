@@ -98,5 +98,62 @@ class TargetPaneTests(HerdrAppFixture):
         self.assertIn('hc read t3 --lines 10000', self.calls())   # no WB_TARGET_TERMINAL: the terminal itself
 
 
+SPACE_LS = '{"spaces":[{"id":"sp1","name":"workbench","folder":"/w","machine":null,"active":true,"tabs":[{"id":"tb1","name":"1","active":true,"terminals":[{"terminal":"t3","status":null,"app":null,"sub_agents":[]},{"terminal":"t4","status":"working","app":"claude-code","sub_agents":[]}]}]}]}'
+
+
+class AppActionTests(HerdrAppFixture):
+    def setUp(self):
+        super().setUp()
+        self.fake_app('case "$*" in ls*) printf %s \'' + SPACE_LS + '\' ;; *) echo "{}" ;; esac')
+        self.fake_hc('case "$*" in "machine ls --json") echo \'{"machines":[{"name":"dune"}]}\' ;; *) echo "{}" ;; esac')
+        (self.root / 'data').mkdir()
+
+    def test_editor_splits_beside_the_target_pane_in_the_app(self):
+        (self.bin / 'hx').write_text('#!/bin/bash\nexit 0\n'); (self.bin / 'hx').chmod(0o755)
+        result = self.run_script('scripts/actions.sh', 'run', 'editor', env=dict(self.env, EDITOR=''))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('herdr-app do pane.split --direction right --argv ["hx","."]', self.calls())
+
+    def test_ssh_to_a_known_machine_opens_a_space_there_and_otherwise_a_tab(self):
+        (self.bin / 'ssh').write_text('#!/bin/bash\nexit 0\n'); (self.bin / 'ssh').chmod(0o755)
+        self.run_script('scripts/actions.sh', 'run', 'ssh', input='dune\n')
+        self.assertIn('herdr-app do space.new --machine dune', self.calls())
+        self.run_script('scripts/actions.sh', 'run', 'ssh', input='other.example\n')
+        self.assertIn('herdr-app do tab.new --name ssh other.example --argv ["ssh","other.example"]', self.calls())
+        self.run_script('scripts/actions.sh', 'run', 'ssh-split', input='other.example\n')
+        self.assertIn('herdr-app do pane.split --direction right --argv ["ssh","other.example"]', self.calls())
+
+    def test_session_and_window_prompts_use_app_commands(self):
+        env = dict(self.env, WB_TARGET_SPACE='sp1', WB_TARGET_TAB='tb1')
+        self.run_script('scripts/actions.sh', 'run', 'new-session', input='work\n', env=env)
+        self.run_script('scripts/actions.sh', 'run', 'rename-session', input='x\n', env=env)
+        self.run_script('scripts/actions.sh', 'run', 'rename-window', input='y\n', env=env)
+        calls = self.calls()
+        self.assertTrue(any(c.startswith('herdr-app do space.new --name work --folder ') for c in calls), calls)
+        self.assertIn('herdr-app do space.rename --id sp1 --name x', calls)
+        self.assertIn('herdr-app do tab.rename --id tb1 --name y', calls)
+
+    def test_agent_send_types_into_the_agent_of_the_target_space(self):
+        result = self.run_script('scripts/agent-send.sh', input='hello', env=dict(self.env, WB_TARGET_SPACE='sp1'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('hc send t4 hello', self.calls())
+        self.assertEqual((self.root / 'data/last-agent').read_text(), 'herdr-app\tt4\n')
+
+    def test_reload_agents_targets_idle_claude_terminals_from_hc_ls(self):
+        self.fake_hc('case "$*" in "ls --json") echo \'{"terminals":[{"address":"t5","agent":"claude-code","status":"idle"},{"address":"t6","agent":"claude-code","status":"working"},{"address":"t7","agent":"codex","status":"idle"}]}\' ;; *) echo "{}" ;; esac')
+        result = self.run_script('scripts/reload-agents.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('hc send t5 /reload-plugins', self.calls())
+        self.assertNotIn('hc send t6 /reload-plugins', self.calls())
+        self.assertNotIn('hc send t7 /reload-plugins', self.calls())
+        self.assertIn('t6 (working)', result.stdout)
+
+    def test_a_missing_tool_keeps_the_popup_open_with_the_reason(self):
+        env = dict(self.env, PATH=f'{self.bin}:/usr/bin:/bin')   # no Homebrew: no lazydocker
+        result = self.run_script('scripts/actions.sh', 'run', 'docker', env=env)
+        self.assertIn('Missing dependency for docker', result.stdout)
+        self.assertIn('Press any key', result.stdout)
+
+
 if __name__ == '__main__':
     unittest.main()

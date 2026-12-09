@@ -48,10 +48,10 @@ run_action() {
             # this one: under tmux `open` already made the split and runs this
             # inside it. C-a C-v picks another one, once or as the default.
             editor=$(wb_editor)
-            if [ "$backend" = herdr ]; then
-                herdr_split_run "$(herdr_active_pane)" right "$editor ." >/dev/null || { pause_close; return 1; }
-                return
-            fi
+            case "$backend" in
+                herdr) herdr_split_run "$(herdr_active_pane)" right "$editor ." >/dev/null || { pause_close; return 1; }; return ;;
+                herdr-app) wb_app_do pane.split --direction right --argv "$(wb_argv_json "$editor" .)" >/dev/null || { pause_close; return 1; }; return ;;
+            esac
             exec "$editor" . ;;
         editor-pick) "$SCRIPT_DIR/editor.sh" ;;
         agents) "$SCRIPT_DIR/agents.sh" ;;
@@ -141,6 +141,15 @@ run_action() {
                 esac
                 return
             fi
+            if [ "$backend" = herdr-app ]; then
+                # The space and tab the prefix mod named (WB_TARGET_*), on whichever machine.
+                case "$id" in
+                    new-session) wb_app_do space.new --name "$query" --folder "${WB_TARGET_CWD:-$PWD}" >/dev/null ;;
+                    rename-session) wb_app_do space.rename --id "${WB_TARGET_SPACE:?}" --name "$query" >/dev/null ;;
+                    rename-window) wb_app_do tab.rename --id "${WB_TARGET_TAB:?}" --name "$query" >/dev/null ;;
+                esac || { pause_close; return 1; }
+                return
+            fi
             case "$id" in
                 new-session) tmux new-session -d -s "$query" && tmux switch-client -t "=$query" ;;
                 rename-session) tmux rename-session -- "$query" ;;
@@ -154,6 +163,23 @@ run_action() {
             esac
             pause_close; return "$rc" ;;
         ssh|ssh-split)
+            # Under the app a host that is one of its machines (hc machine ls)
+            # gets a space there, so its agents join the sidebar; any other
+            # host is a plain ssh in a tab or a split.
+            if [ "$backend" = herdr-app ]; then
+                printf 'SSH host (alias or user@host): '; IFS= read -r query || return 0
+                [ -n "$query" ] || return 0
+                case "$query" in -*|*[[:space:]]*) echo 'Enter a host alias or user@host; put SSH options in ~/.ssh/config.'; pause_close; return 1 ;; esac
+                if [ "$id" = ssh-split ]; then
+                    wb_app_do pane.split --direction right --argv "$(wb_argv_json ssh "$query")" >/dev/null || { pause_close; return 1; }
+                elif hc machine ls --json 2>/dev/null | python3 -c 'import json, sys
+sys.exit(0 if any(m.get("name") == sys.argv[1] for m in json.load(sys.stdin).get("machines", [])) else 1)' "$query"; then
+                    wb_app_do space.new --machine "$query" >/dev/null || { pause_close; return 1; }
+                else
+                    wb_app_do tab.new --name "ssh $query" --argv "$(wb_argv_json ssh "$query")" >/dev/null || { pause_close; return 1; }
+                fi
+                return
+            fi
             # Under Herdr a saved machine (herdr machine add) puts the server's
             # agents in the sidebar; this is the quick plain-ssh path.
             if [ "$backend" = herdr ]; then
@@ -197,7 +223,8 @@ case "${1:-palette}" in
 
     open)
         id=${2:-palette}
-        if [ "$backend" = herdr ]; then "$SCRIPT_DIR/actions.sh" run "$id"; exit $?; fi
+        # Under both Herdrs the popup already exists (Herdr's own, or the prefix mod's).
+        if [ "$backend" = herdr ] || [ "$backend" = herdr-app ]; then "$SCRIPT_DIR/actions.sh" run "$id"; exit $?; fi
         # Pass cwd as a tmux argument; free text is read inside the popup.
         cwd=$(tmux display-message -p '#{pane_current_path}')
         pane=$(tmux display-message -p '#{pane_id}')

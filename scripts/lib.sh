@@ -101,6 +101,11 @@ wb_target_read() {   # [lines]
     esac
 }
 
+# The Herdr app's command line, and an argv as the JSON list its commands
+# take: wb_app_do pane.split --direction right --argv "$(wb_argv_json hx .)".
+wb_app_do() { command "${HERDR_APP_BIN:-herdr-app}" "do" "$@"; }
+wb_argv_json() { python3 -c 'import json, sys; print(json.dumps(sys.argv[1:], separators=(",", ":")), end="")' "$@"; }
+
 # The agent you last prompted or jumped to (C-a C-b goes back to it):
 # "host<TAB>pane" in $TMUX_DATA_DIR/last-agent.
 wb_remember_agent() {   # <herdr|tmux> <pane>
