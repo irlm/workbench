@@ -4,6 +4,8 @@ Everything here runs without the app or herdr-core. Fake `hc` and
 `herdr-app` binaries on PATH record what the scripts ask of them; the real
 `herdr-app`, when installed, only validates the mods (`herdr-app check`).
 """
+import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -255,6 +257,8 @@ class RendererTests(HerdrAppFixture):
         self.assertEqual(layout['title'], 'Workbench'); self.assertEqual(layout['preview'], 'layouts/workbench.svg')
         self.assertTrue((self.app_home / 'layouts/workbench.svg').is_file())
         self.assertIn('AGENTS.local.md', [p.name for p in self.app_home.iterdir()])
+        self.assertTrue((self.app_home / 'themes/wb-nord.json').is_file())
+        self.assertIn('herdr-app do app.theme --name wb-nord', self.calls())
         (self.app_home / 'AGENTS.local.md').write_text('mine\n')
         (self.app_home / 'layouts/workbench.json').write_text('{"title":"Mine"}')
         self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
@@ -308,6 +312,56 @@ class ThemeTests(HerdrAppFixture):
         result = subprocess.run(['python3', str(REPO / 'scripts/appearance.py'), 'apply', 'nord'], env=env, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.app_home.exists())
+
+
+class InstallUpdateTests(HerdrAppFixture):
+    """dotup and dotcheck against an installed checkout double, with the app configured from this repo."""
+    def installed_checkout(self, keys='{"global":{"ctrl-a":"mod.open:wb-prefix"},"terminal":{"ctrl-a":"mod.open:wb-prefix"},"mod:wb-prefix":{"ctrl-a":"wb-prefix.send-prefix"}}'):
+        installed = self.root / 'installed'; (installed / '.git').mkdir(parents=True)
+        shutil.copy(REPO / 'tools.tsv', installed / 'tools.tsv')
+        (installed / 'tmux.conf').write_text("set -g @plugin 'tmux-plugins/tpm'\n")
+        plugins = installed / 'plugins/tpm/bin'; plugins.mkdir(parents=True)
+        for path in [plugins.parent / 'tpm', *(plugins / n for n in ('install_plugins', 'update_plugins', 'clean_plugins'))]:
+            path.write_text('#!/bin/sh\nexit 0\n'); path.chmod(0o755)
+        for row in csv.DictReader(io.StringIO((REPO / 'tools.tsv').read_text()), delimiter='\t'):
+            if row['command'] not in ('tmux', 'git', 'python3', 'curl'):
+                self.fake(row['command'])
+        self.fake('git', 'if [ "$3" = remote ]; then echo https://github.com/irlm/workbench.git; fi; exit 0')
+        self.fake('tmux', 'if [ "$1" = -V ]; then echo "tmux 3.8"; elif [ "$1" = list-sessions ]; then exit 1; fi')
+        for name in ('gh', 'infocmp', 'claude', 'brew'): self.fake(name, 'echo dlvhdr/gh-dash')
+        self.fake('herdr', 'exit 1')
+        self.fake_app('case "$1" in --version) echo "herdr-app 0.1.21" ;; check) exit "${TEST_CHECK_RC:-0}" ;; *) echo "{}" ;; esac')
+        self.fake_hc('case "$*" in --version) echo "hc 0.1.23" ;; "machine ls --json") echo \'{"machines":[{"name":"dune"},{"name":"reef"}]}\' ;; exec*) case "$*" in *reef*) exit 0 ;; *) exit 1 ;; esac ;; *) echo "{}" ;; esac')
+        (self.app_home / 'mods/wb-prefix').mkdir(parents=True); (self.app_home / 'layouts').mkdir()
+        (self.app_home / 'keys.json').write_text(keys)
+        home = self.root / 'home'; home.mkdir()
+        self.env.update(HOME=str(home), TMUX_CONFIG_DIR=str(installed), HERDR_CONFIG_PATH=str(self.root / 'absent.toml'),
+                        CLANGD_CONFIG_HOME=str(self.root / 'clangd'), CLAUDE_CONFIG_DIR=str(self.root / 'claude'))
+        return installed
+
+    def test_update_refreshes_the_app_files_when_configured(self):
+        self.installed_checkout()
+        result = self.run_script('update.sh', '--quick')
+        self.assertIn('── Herdr app ──', result.stdout)
+        self.assertIn('OK: herdr-app-config', result.stdout)
+        self.assertTrue((self.root / 'data/update-logs/herdr-app-config.log').is_file())
+        self.assertTrue((self.app_home / 'mods/wb-prefix/bindings.js').is_file())
+        self.assertNotIn('hc-update', result.stdout)   # --quick leaves herdr-core alone
+
+    def test_doctor_reports_missing_prefix_binding(self):
+        self.installed_checkout(keys='{}')
+        result = self.run_script('scripts/doctor.sh')
+        self.assertEqual(result.returncode, 1, result.stdout)
+        failures = [line for line in result.stdout.splitlines() if 'FAIL:' in line and 'wb-prefix' in line]
+        self.assertTrue(failures, result.stdout)
+        self.assertRegex(result.stdout, r'WARN: .*not installed on.*dune')
+        self.assertNotRegex(result.stdout, r'WARN: .*not installed on.*reef')
+        self.assertIn('Herdr app 0.1.21 · hc 0.1.23', result.stdout)
+        (self.app_home / 'keys.json').write_text('{"global":{"ctrl-a":"mod.open:wb-prefix"},"terminal":{"ctrl-a":"mod.open:wb-prefix"},"mod:wb-prefix":{"ctrl-a":"wb-prefix.send-prefix"}}')
+        result = self.run_script('scripts/doctor.sh')
+        self.assertNotRegex(result.stdout, r'FAIL: .*wb-prefix')
+        result = self.run_script('scripts/doctor.sh', env=dict(self.env, TEST_CHECK_RC='1'))
+        self.assertRegex(result.stdout, r'FAIL: .*wb-prefix.*herdr-app check')
 
 
 if __name__ == '__main__':

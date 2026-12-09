@@ -283,6 +283,24 @@ install_herdr_workbench() {
     install_herdr_skill
 }
 
+# The Herdr app (herdr.dev, herdr-app + herdr-core): install it when wanted
+# (desktops by default) and put this repo's prefix mod, keys, layout and
+# themes in its home. An app that is already there is configured either way.
+install_herdr_app_workbench() {
+    local assets=$1 want=${2:-0}
+    if ! command -v herdr-app >/dev/null 2>&1; then
+        [ "$want" = 1 ] || return 0
+        echo "Installing the Herdr app (https://herdr.dev)..."
+        if ! curl -fsSL https://releases.herdr.dev/app/install.sh | sh; then
+            echo '  Herdr app install failed; see https://herdr.dev' >&2
+            return 1
+        fi
+        [ -d "$HOME/.local/bin" ] && case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
+        command -v herdr-app >/dev/null 2>&1 || { echo '  herdr-app is not on PATH yet; open a new shell and rerun install.sh --herdr-app' >&2; return 1; }
+    fi
+    bash "$assets/scripts/herdr-app-config.sh" || return 1
+}
+
 # quota-axi (npm) reads the live rate-limit windows that C-a $ shows beside
 # the transcript totals. Node is a --full toolchain, so this only installs
 # where npm already exists; the popup says what is missing otherwise.

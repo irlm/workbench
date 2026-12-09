@@ -183,6 +183,20 @@ if [ -f "$TMUX_DIR/herdr/config.toml" ] && command -v herdr >/dev/null 2>&1 &&
     run_logged herdr-config bash "$ASSET_DIR/scripts/herdr-config.sh"
     install_herdr_skill || printf '  NOTE: the Herdr skill for Claude Code was not installed (claude not on PATH, or ~/.claude not writable)\n'
 fi
+# The Herdr app: its workbench files are refreshed where this repo put them
+# (the prefix mod marks a configured home). herdr-core is updated in a full
+# run, from outside the app (a running core keeps its binary).
+if command -v herdr-app >/dev/null 2>&1 && [ -d "${HERDR_APP_HOME:-$HOME/.config/herdr-app}/mods/wb-prefix" ]; then
+    printf '\n── Herdr app ──\n'
+    if [ "$MODE" = full ] && command -v hc >/dev/null 2>&1; then
+        if [ -n "${HC_TERMINAL_ID:-}" ]; then
+            skip "hc-update: run \`hc update\` from a terminal outside the Herdr app; the app updates itself"
+        else
+            run_logged hc-update hc update
+        fi
+    fi
+    run_logged herdr-app-config bash "$ASSET_DIR/scripts/herdr-app-config.sh"
+fi
 if [ "$profile" != server ] && command -v gh >/dev/null 2>&1; then
     if gh extension list 2>/dev/null | grep -F 'dlvhdr/gh-dash' >/dev/null; then
         run_logged gh-extensions gh extension upgrade --all

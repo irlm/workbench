@@ -18,6 +18,7 @@ set -euo pipefail
 
 MODE="default"
 WANT_HERDR=""
+WANT_HERDR_APP=""
 WANT_NVIM=0
 WANT_ROUTER=0
 [ ! -f "${NVIM_CONFIG_DIR:-$HOME/.config/nvim}/init.lua" ] || WANT_NVIM=1
@@ -28,12 +29,16 @@ for arg in "$@"; do
         --server|-s) MODE="server" ;;
         --herdr)     WANT_HERDR=1 ;;   # install Herdr even on a server
         --no-herdr)  WANT_HERDR=0 ;;   # desktop without Herdr (tmux only)
+        --herdr-app)    WANT_HERDR_APP=1 ;;   # install the Herdr desktop app even on a server
+        --no-herdr-app) WANT_HERDR_APP=0 ;;   # desktop without the Herdr app
         --nvim)      WANT_NVIM=1 ;;    # also install Neovim and its config
         --router)    WANT_ROUTER=1 ;;  # also install the model-router plugin for Claude Code
     esac
 done
 # Herdr is the desktop multiplexer; servers keep tmux unless --herdr says otherwise.
 if [ -z "$WANT_HERDR" ]; then [ "$MODE" = server ] && WANT_HERDR=0 || WANT_HERDR=1; fi
+# The Herdr app is a desktop default too; wherever it is already installed it is configured.
+if [ -z "$WANT_HERDR_APP" ]; then if [ "$MODE" = server ] && ! command -v herdr-app >/dev/null 2>&1; then WANT_HERDR_APP=0; else WANT_HERDR_APP=1; fi; fi
 export WANT_NVIM
 
 # ─── Helper: bootstrap curl ──────────────────────────────
@@ -121,7 +126,7 @@ if [ "$MODE" = "full" ]; then
     ensure_curl
     TMPSCRIPT=$(mktemp)
     download "https://raw.githubusercontent.com/irlm/workbench/main/setup.sh" "$TMPSCRIPT"
-    TMUX_INSTALL_ASSETS="$INSTALL_ASSETS" TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"
+    TMUX_INSTALL_ASSETS="$INSTALL_ASSETS" TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"
     rm -f -- "$TMPSCRIPT"
     exit 0
 fi
@@ -230,6 +235,7 @@ if [ "$MODE" = "server" ]; then
 
     # --herdr installs Herdr here too; an already installed one is configured.
     install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR" || echo "  Herdr setup incomplete; rerun: bash install.sh --server --herdr"
+    install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP" || echo "  Herdr app setup incomplete; rerun: bash install.sh --server --herdr-app"
 
     echo ""
     check_install_tools server "$INSTALL_ASSETS"
@@ -260,6 +266,7 @@ fi
 echo "    --full    multi-distro setup with shell config, nerd font, dev toolchain"
 echo "    --server  lightweight server install (tmux, hx, fzf, bat, btop)"
 echo "    --no-herdr  tmux only; by default Herdr is installed and configured too"
+echo "    --no-herdr-app  skip the Herdr desktop app; by default it is installed and configured too"
 echo "    --nvim    also install Neovim with the irlm/nvim config"
 echo "    --router  also install the model-router plugin for Claude Code"
 echo ""
@@ -411,6 +418,7 @@ install_shell_integration desktop
 
 # ─── Herdr (optional) ────────────────────────────────────
 install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR" || echo "  Herdr setup incomplete; rerun: bash install.sh"
+install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP" || echo "  Herdr app setup incomplete; rerun: bash install.sh"
 [ "$WANT_ROUTER" != 1 ] || install_model_router
 
 # ─── Create data dirs ─────────────────────────────────────
@@ -429,6 +437,7 @@ echo "  3. Press C-a I to install tmux plugins"
 echo "  4. Edit with hx (Helix, configured from this repo; hx --tutor teaches the keys)"
 [ "$WANT_NVIM" != 1 ] || echo "     Or nvim (plugins + LSPs auto-install on first launch)"
 if command -v herdr >/dev/null 2>&1; then echo "  5. Run: herdr (the desktop multiplexer: same keys, agent sidebar; see docs/herdr.md)"; fi
+if command -v herdr-app >/dev/null 2>&1; then echo "  6. Open the Herdr app: C-a is the prefix there too, C-a ? lists the keys (see docs/herdr-app.md)"; fi
 echo ""
 echo "Toolchains (Rust, Go, Node, Java, Scala), Docker and the complete shell setup: bash install.sh --full"
 echo ""

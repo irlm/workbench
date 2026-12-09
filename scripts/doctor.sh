@@ -125,6 +125,40 @@ if command -v herdr >/dev/null 2>&1; then
         echo '  Herdr: installed but not configured from this repo (run scripts/herdr-config.sh).'
     fi
 fi
+# The Herdr app: this repo's prefix mod and keys in its home, and the
+# machines it knows (hc machine ls) that have no checkout for the
+# actions that run on the target machine.
+if command -v herdr-app >/dev/null 2>&1; then
+    _app_home="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
+    if [ -d "$_app_home/mods/wb-prefix" ]; then
+        printf '  Herdr app %s · hc %s\n' "$(herdr-app --version 2>/dev/null | sed 's/^herdr-app //')" "$(hc --version 2>/dev/null | sed 's/^hc //')"
+        python3 -c 'import json, sys
+keys = json.load(open(sys.argv[1], encoding="utf-8"))
+sys.exit(0 if keys.get("global", {}).get("ctrl-a") == "mod.open:wb-prefix" and keys.get("terminal", {}).get("ctrl-a") == "mod.open:wb-prefix" else 1)' "$_app_home/keys.json" 2>/dev/null ||
+            fail 'Herdr app keys.json does not open wb-prefix on ctrl-a — run scripts/herdr-app-config.sh.'
+        for _mod in "$_app_home"/mods/wb-*; do
+            [ -d "$_mod" ] || continue
+            _report=$(herdr-app check "$_mod" 2>&1) || fail "Herdr app mod ${_mod##*/} fails herdr-app check: $(printf '%s' "$_report" | head -3 | tr '\n' ' ')"
+        done
+        if command -v hc >/dev/null 2>&1; then
+            _missing=""
+            while IFS= read -r _machine; do
+                [ -n "$_machine" ] || continue
+                hc exec --on "$_machine" --timeout 5 sh -c 'test -x "$HOME/.config/tmux/scripts/actions.sh"' >/dev/null 2>&1 || _missing="$_missing $_machine"
+            done < <(hc machine ls --json 2>/dev/null | python3 -c 'import json, sys
+try:
+    for m in json.load(sys.stdin).get("machines", []): print(m.get("name", ""))
+except Exception:
+    pass')
+            [ -z "$_missing" ] || warn "Workbench is not installed on:${_missing} — git, docker, top and the shell open there; install with: curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh | bash -s -- --server"
+            unset _missing _machine
+        fi
+        echo '  Herdr app: prefix mod, keys and machines checked.'
+    else
+        echo '  Herdr app: installed but not configured from this repo (run scripts/herdr-app-config.sh).'
+    fi
+    unset _app_home _mod _report
+fi
 # The popups' Python: UTF-8 through a pipe (scripts/lib.sh sets PYTHONUTF8; without it the agents picker and the
 # sidebar break on a pane title), curses for the usage card, quota-axi for its live limits.
 if python3 -c 'pass' >/dev/null 2>&1; then

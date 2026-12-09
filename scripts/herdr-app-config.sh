@@ -85,6 +85,9 @@ if command -v herdr-app >/dev/null 2>&1; then
     done
 fi
 
+# The palettes as app themes, the current one selected (no window: picked up when one opens).
+python3 "$SCRIPT_DIR/appearance.py" herdr-app >/dev/null 2>&1 || echo 'The app themes were not written (python3 scripts/appearance.py herdr-app).' >&2
+
 # keys.json: three entries merged in; everything else, and the file itself, kept as it is.
 python3 - "$APP_HOME/keys.json" <<'PY' || exit 1
 import json, os, sys

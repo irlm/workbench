@@ -57,7 +57,7 @@ class InstallModeTests(unittest.TestCase):
         self.assertIn('[ "$MODE" = server ] && WANT_HERDR=0 || WANT_HERDR=1', self.install)
 
     def test_full_hands_over_to_setup_with_everything(self):
-        self.assertIn('TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"', self.install)
+        self.assertIn('TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"', self.install)
         self.assert_each(self.setup, [
             'clone_config workbench', 'install_helix_config', 'install_clangd_config', 'install_helix_linux', 'install_brew_tools desktop',
             'rm -f -- "$HOME/.config/tmux-user/profile"', '"dandavison/delta"', '"Wilfred/difftastic"',
@@ -69,6 +69,18 @@ class InstallModeTests(unittest.TestCase):
         self.assertNotIn('clone_config tmux\n', self.setup)
         # Neovim's checkout is cloned only when asked for or already there.
         self.assertRegex(self.setup, r'if \[ "\$WANT_NVIM" = 1 \]; then\n  clone_config nvim')
+
+    def test_install_configures_the_app_when_present(self):
+        library = (REPO / 'scripts/install-lib.sh').read_text()
+        self.assertIn('install_herdr_app_workbench()', library)
+        self.assertIn('curl -fsSL https://releases.herdr.dev/app/install.sh | sh', block(library, 'install_herdr_app_workbench()', '\n}\n'))
+        self.assertIn('bash "$assets/scripts/herdr-app-config.sh"', block(library, 'install_herdr_app_workbench()', '\n}\n'))
+        self.assert_each(self.install, ['--herdr-app)', '--no-herdr-app)'], label='flags')
+        # the app is a desktop default and configured wherever it already is; servers get it only on request
+        self.assertIn('if [ "$MODE" = server ] && ! command -v herdr-app >/dev/null 2>&1; then WANT_HERDR_APP=0; else WANT_HERDR_APP=1; fi', self.install)
+        for name, text in (('default', self.default), ('server', self.server), ('full', self.setup)):
+            self.assertIn('install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP"', text, name)
+        self.assertIn('TMUX_WANT_HERDR_APP="$WANT_HERDR_APP"', self.install)
 
     def test_windows_default_is_the_workbench_and_full_adds_the_rest(self):
         self.assertIn('$wantFull = ($env:INSTALL_FULL -eq "1")', self.windows)

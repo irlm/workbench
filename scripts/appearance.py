@@ -379,7 +379,7 @@ def preview(identifier):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('list', 'current', 'apply', 'restore', 'preview', 'lazygit'))
+    parser.add_argument('command', choices=('list', 'current', 'apply', 'restore', 'preview', 'lazygit', 'herdr-app'))
     parser.add_argument('arguments', nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
@@ -397,6 +397,9 @@ def main(argv=None):
             apply_tmux(identifier, theme)
         elif args.command == 'lazygit':
             launch_lazygit(args.arguments)
+        elif args.command == 'herdr-app':
+            # The palettes as app themes and the current pick selected there; nothing else changes.
+            apply_herdr_app(current_theme()[0])
         else:
             if len(args.arguments) != 1:
                 parser.error('a theme identifier is required')

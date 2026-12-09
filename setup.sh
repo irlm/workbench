@@ -242,6 +242,7 @@ SHELL_TYPE=$(install_target_shell)
 WANT_NVIM="${TMUX_WANT_NVIM:-0}"
 [ ! -f "$HOME/.config/nvim/init.lua" ] || WANT_NVIM=1
 WANT_HERDR="${TMUX_WANT_HERDR:-1}"
+WANT_HERDR_APP="${TMUX_WANT_HERDR_APP:-1}"
 
 # ─── Workbench config ─────────────────────────────────
 # Done early — so configs land even if later optional installs (Docker
@@ -872,6 +873,7 @@ install_tmux_plugins "$TMUX_DIR"
 
 # ─── Herdr ────────────────────────────────────────────
 install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR" || warn "Herdr setup incomplete; rerun: bash install.sh --full"
+install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP" || warn "Herdr app setup incomplete; rerun: bash install.sh --full"
 [ "${TMUX_WANT_ROUTER:-0}" != 1 ] || install_model_router
 
 check_install_tools desktop "$INSTALL_ASSETS"
