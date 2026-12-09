@@ -55,7 +55,7 @@ with open(sys.argv[2], encoding="utf-8", newline="") as stream:
 size = os.environ.get("POPUP_SIZE") or "85%"
 if not size.endswith("%") or not size[:-1].isdigit():
     size = "85%"
-print("export default " + json.dumps({"scripts": os.environ["SCRIPTS"], "remoteScripts": "~/.config/tmux/scripts",
+print("export default " + json.dumps({"scripts": os.environ["SCRIPTS"], "remoteScripts": ".config/tmux/scripts",
                                       "popupSize": size, "rows": rows}, ensure_ascii=False, indent=2) + ";")
 PY
 }
@@ -67,7 +67,14 @@ case "$mode" in
     *) echo "usage: $0 [--print-bindings|--check]" >&2; exit 2 ;;
 esac
 
-mkdir -p "$APP_HOME/mods" "$APP_HOME/layouts" "$APP_HOME/themes" || exit 1
+# The app writes layouts/main.json on every start. Before its first start nothing
+# is written here: a keys.json the app never saw counts as edited and would start
+# it with our three shortcuts and none of its own.
+if [ ! -f "$APP_HOME/layouts/main.json" ]; then
+    echo "The Herdr app has not started yet ($APP_HOME has no layouts/main.json): open it once, then run bash $SCRIPT_DIR/herdr-app-config.sh (dotup does it)."
+    exit 0
+fi
+mkdir -p "$APP_HOME/mods" "$APP_HOME/themes" || exit 1
 # The mods, replaced whole (a removed file must not linger), then the generated bindings.
 for mod in "$REPO"/herdr-app/mods/wb-*; do
     [ -d "$mod" ] || continue
@@ -85,7 +92,8 @@ if command -v herdr-app >/dev/null 2>&1; then
     done
 fi
 
-# The palettes as app themes, the current one selected (no window: picked up when one opens).
+# The palettes as app themes (files only: a theme picked in the app's own
+# settings stays until the next C-a C-t; the first install selects ours below).
 python3 "$SCRIPT_DIR/appearance.py" herdr-app >/dev/null 2>&1 || echo 'The app themes were not written (python3 scripts/appearance.py herdr-app).' >&2
 
 # keys.json: three entries merged in; everything else, and the file itself, kept as it is.
@@ -94,8 +102,10 @@ import json, os, sys
 path = sys.argv[1]
 try:
     keys = json.load(open(path, encoding="utf-8"))
-except (OSError, ValueError):
+except OSError:
     keys = {}
+except ValueError as error:
+    sys.exit(f"{path} is not valid JSON ({error}): fix it, then rerun; nothing was changed.")
 before = json.dumps(keys, sort_keys=True)
 keys.setdefault("global", {})["ctrl-a"] = "mod.open:wb-prefix"
 keys.setdefault("terminal", {})["ctrl-a"] = "mod.open:wb-prefix"
@@ -118,8 +128,8 @@ if [ ! -f "$APP_HOME/layouts/workbench.json" ]; then
 import json, os, sys
 try:
     layout = json.load(open(sys.argv[1], encoding="utf-8"))
-except (OSError, ValueError):
-    layout = {"id": "root", "type": "row", "children": []}
+except ValueError as error:
+    sys.exit(f"{sys.argv[1]} is not valid JSON ({error}); the workbench layout is a clone of it.")
 layout["title"] = "Workbench"
 layout["preview"] = "layouts/workbench.svg"
 layout["cloned_from"] = {"name": "main", "version": os.environ["APP_VERSION"]}
@@ -134,5 +144,7 @@ cp "$REPO/herdr-app/layout-preview.svg" "$APP_HOME/layouts/workbench.svg" || exi
 
 if [ "$first_install" = 1 ] && command -v herdr-app >/dev/null 2>&1; then
     wb_app_do layout.switch --name workbench >/dev/null 2>&1 || echo 'The workbench layout is written; pick it in the app (Cmd-Shift-L) when a window is open.'
+    # Our palette once; afterwards the app's own pick stands until C-a C-t.
+    wb_app_do app.theme --name "wb-$(python3 "$SCRIPT_DIR/appearance.py" current 2>/dev/null || echo nord)" >/dev/null 2>&1 || true
 fi
 echo "Herdr app configured in $APP_HOME (C-a prefix, workbench layout)"

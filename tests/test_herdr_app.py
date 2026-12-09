@@ -53,6 +53,11 @@ class HerdrAppFixture(unittest.TestCase):
     def calls(self):
         return self.log.read_text().splitlines() if self.log.exists() else []
 
+    def started_app(self):
+        """The app home after a first start: the app writes layouts/main.json every time it starts."""
+        (self.app_home / 'layouts').mkdir(parents=True, exist_ok=True)
+        (self.app_home / 'layouts/main.json').write_text('{"id":"root","type":"row","preview":"mods/sheet-tabs/preview.svg","children":[]}')
+
     def run_script(self, name, *args, input='', env=None):
         return subprocess.run([BASH, str(REPO / name), *args], env=env or self.env, input=input,
                               text=True, capture_output=True, timeout=30)
@@ -75,6 +80,13 @@ class BackendTests(HerdrAppFixture):
         self.assertIn('Agents: state, jump, read, prompt', text)      # hosts herdr,herdr-app
         self.assertNotIn('Restore sessions', text)                     # tmux only
         self.assertIn('HERDR APP SHORTCUTS', text)
+
+    def test_options_come_from_options_env_under_the_app(self):
+        self.fake('tmux', 'exit 1')   # whatever tmux server runs on this machine stays out of it
+        (self.user / 'options.env').write_text('popup_size=70%\nproject_depth=3\n')
+        out = self.bash('source scripts/lib.sh; tmux_option @popup_size 85%; echo; tmux_option @project_depth 6; echo; tmux_option @ai_command claude',
+                        env=dict(self.env, TMUX_USER_DIR=str(self.user)))
+        self.assertEqual(out.split(), ['70%', '3', 'claude'])
 
     def test_actions_list_under_the_app_includes_shared_and_app_rows(self):
         out = self.run_script('scripts/actions.sh', 'list').stdout
@@ -141,6 +153,29 @@ class AppActionTests(HerdrAppFixture):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('hc send t4 hello', self.calls())
         self.assertEqual((self.root / 'data/last-agent').read_text(), 'herdr-app\tt4\n')
+
+    def test_agent_send_falls_back_to_hc_ls_where_the_app_is_not_running(self):
+        # A target row on a remote machine: no herdr-app there, hc lists that machine's terminals.
+        self.fake_app('exit 127')
+        self.fake_hc('case "$*" in "ls --json") echo \'{"terminals":[{"address":"t1","agent":"zsh","cwd":"/w"},{"address":"t4","agent":"claude-code","cwd":"/w","status":"idle"}]}\' ;; *) echo "{}" ;; esac')
+        result = self.run_script('scripts/agent-send.sh', input='hello', env=dict(self.env, WB_TARGET_SPACE='sp2'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('hc send t4 hello', self.calls())
+
+    def test_projects_picker_opens_a_space_for_a_project_and_selects_an_existing_one(self):
+        project = self.root / 'proj'; (project / '.git').mkdir(parents=True)
+        # the fake reads all of its input: an early exit would SIGPIPE the list under pipefail
+        (self.bin / 'fzf').write_text('#!/bin/bash\nawk \'/^project/ && !done { print; done = 1 }\'\n'); (self.bin / 'fzf').chmod(0o755)
+        env = dict(self.env, TMUX_PROJECT_ROOTS=str(self.root), TMUX_PROJECT_DEPTH='2')
+        result = self.run_script('scripts/sessionizer.sh', env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'herdr-app do space.new --name proj --folder {project.resolve()}', self.calls())
+        self.assertFalse(any(c.startswith('tmux') for c in self.calls()), self.calls())
+        (self.bin / 'fzf').write_text('#!/bin/bash\nawk \'/^session/ && !done { print; done = 1 }\'\n')
+        result = self.run_script('scripts/sessionizer.sh', env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('herdr-app do space.select --id sp1', self.calls())
+        self.assertIn(str(project.resolve()), (self.root / 'data/recent-projects').read_text())
 
     def test_reload_agents_targets_idle_claude_terminals_from_hc_ls(self):
         self.fake_hc('case "$*" in "ls --json") echo \'{"terminals":[{"address":"t5","agent":"claude-code","status":"idle"},{"address":"t6","agent":"claude-code","status":"working"},{"address":"t7","agent":"codex","status":"idle"}]}\' ;; *) echo "{}" ;; esac')
@@ -217,7 +252,7 @@ class RendererTests(HerdrAppFixture):
     def test_bindings_cover_every_app_row_and_the_native_keys(self):
         b = self.bindings()
         self.assertTrue(b['scripts'].endswith('/scripts'))
-        self.assertEqual(b['remoteScripts'], '~/.config/tmux/scripts')
+        self.assertEqual(b['remoteScripts'], '.config/tmux/scripts')   # under $HOME on that machine; hc exec has no shell to expand ~
         self.assertEqual(b['popupSize'], '85%')
         rows = {(r['key'], r.get('id') or r.get('command')): r for r in b['rows']}
         self.assertEqual(rows[('g', 'git')]['kind'], 'popup'); self.assertEqual(rows[('g', 'git')]['where'], 'target')
@@ -244,7 +279,7 @@ class RendererTests(HerdrAppFixture):
 
     def test_keys_json_merge_keeps_personal_entries_and_is_idempotent(self):
         self.fake_app()
-        self.app_home.mkdir(); (self.app_home / 'layouts').mkdir(); (self.app_home / 'mods').mkdir()
+        self.started_app(); (self.app_home / 'mods').mkdir()
         keys = self.app_home / 'keys.json'
         keys.write_text('{"global":{"cmd-t":"tab.new","ctrl-a":"something"},"mod:editor":{"ctrl-s":"editor.save"}}')
         self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
@@ -260,8 +295,7 @@ class RendererTests(HerdrAppFixture):
 
     def test_install_copies_mods_writes_layout_once_and_notes_once(self):
         self.fake_app('case "$1" in --version) echo "herdr-app 0.1.21" ;; *) echo "{}" ;; esac')
-        self.app_home.mkdir(); (self.app_home / 'layouts').mkdir()
-        (self.app_home / 'layouts/main.json').write_text('{"id":"root","type":"row","preview":"mods/sheet-tabs/preview.svg","children":[]}')
+        self.started_app()
         self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
         self.assertTrue((self.app_home / 'mods/wb-prefix/main.js').is_file())
         self.assertTrue((self.app_home / 'mods/wb-prefix/bindings.js').is_file())
@@ -282,9 +316,40 @@ class RendererTests(HerdrAppFixture):
         self.assertTrue(any(c.endswith('/mods/wb-prefix') for c in checks), checks)
         self.assertEqual(self.calls().count('herdr-app do layout.switch --name workbench'), 1)
 
+    def test_before_the_apps_first_start_nothing_is_written_and_the_note_says_so(self):
+        # A fresh desktop install runs this before the app ever started: keys.json would
+        # otherwise be created with three entries and count as edited (no default shortcuts).
+        self.fake_app()
+        result = self.run_script('scripts/herdr-app-config.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('open it once', result.stdout)
+        self.assertFalse((self.app_home / 'keys.json').exists())
+        self.assertFalse((self.app_home / 'layouts/workbench.json').exists())
+        self.assertFalse(any(c.startswith('herdr-app do') for c in self.calls()), self.calls())
+
+    def test_a_later_run_leaves_the_apps_own_theme_pick_alone(self):
+        self.fake_app('case "$1" in --version) echo "herdr-app 0.1.21" ;; *) echo "{}" ;; esac')
+        self.started_app()
+        self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
+        self.assertIn('herdr-app do app.theme --name wb-nord', self.calls())   # the first install selects ours
+        self.log.unlink()
+        self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
+        self.assertFalse(any(c.startswith('herdr-app do app.theme') for c in self.calls()), self.calls())
+        self.assertTrue((self.app_home / 'themes/wb-nord.json').is_file())   # the theme files are still refreshed
+
+    def test_a_malformed_keys_json_is_left_alone_and_reported(self):
+        self.fake_app()
+        self.started_app()
+        keys = self.app_home / 'keys.json'
+        keys.write_text('{"global": {"cmd-t": "tab.new",}}')
+        result = self.run_script('scripts/herdr-app-config.sh')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('keys.json', result.stderr); self.assertIn('not valid JSON', result.stderr)
+        self.assertEqual(keys.read_text(), '{"global": {"cmd-t": "tab.new",}}')
+
     def test_a_failing_mod_check_aborts_the_install(self):
         self.fake_app('case "$*" in check*) echo "SyntaxError: unexpected token" >&2; exit 1 ;; esac')
-        self.app_home.mkdir(); (self.app_home / 'layouts').mkdir()
+        self.started_app()
         result = self.run_script('scripts/herdr-app-config.sh')
         self.assertEqual(result.returncode, 1)
         self.assertIn('SyntaxError', result.stderr)
@@ -305,6 +370,62 @@ class PrefixModTests(HerdrAppFixture):
         (staged / 'bindings.js').write_text(rendered.stdout)
         result = subprocess.run(['herdr-app', 'check', str(staged)], text=True, capture_output=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class PrefixModBehaviourTests(HerdrAppFixture):
+    """main.js driven by tests/wb_prefix_harness.mjs with stubbed app modules."""
+    def press(self, keys, **scenario):
+        if not shutil.which('node'):
+            self.skipTest('node is not installed: the mod cannot be driven here')
+        stage = self.root / 'stage'; stage.mkdir(exist_ok=True)
+        shutil.copy(REPO / 'herdr-app/mods/wb-prefix/main.js', stage / 'main.js')
+        rendered = self.run_script('scripts/herdr-app-config.sh', '--print-bindings')
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+        (stage / 'bindings.js').write_text(rendered.stdout)
+        (self.root / 'scenario.json').write_text(json.dumps(dict(scenario, keys=keys)))
+        result = subprocess.run(['node', str(REPO / 'tests/wb_prefix_harness.mjs'), str(stage), str(self.root / 'scenario.json')],
+                                text=True, capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    REMOTE = dict(focused={'space': 'dune/sp2', 'tab': 'dune/tb2', 'terminal': 'dune/t7', 'cwd': '/home/irlm/api'},
+                  spaces=[{'id': 'dune/sp2', 'machine': 'dune'}])
+
+    def test_a_target_row_on_a_remote_space_runs_from_that_machines_home(self):
+        out = self.press(['g'], exec={'code': 0, 'stdout': '/home/irlm\n', 'stderr': ''}, **self.REMOTE)
+        probe = [c for c in out['calls'] if c[0] == 'exec'][0]
+        self.assertEqual(probe[1], 'sh'); self.assertIn('$HOME', ' '.join(probe[2])); self.assertEqual(probe[3]['on'], 'dune')
+        started = [c for c in out['calls'] if c[0] == 'hc'][0][1]
+        self.assertIn('--on', started); self.assertIn('dune', started)
+        self.assertIn('/home/irlm/.config/tmux/scripts/actions.sh', started)
+        self.assertNotIn('~', ' '.join(started))
+        # ids on that machine are bare: the scripts there ask hc about t7, not dune/t7
+        self.assertIn('WB_TARGET_TERMINAL=t7', started); self.assertIn('WB_TARGET_SPACE=sp2', started)
+        self.assertIn('WB_TARGET_TAB=tb2', started); self.assertIn('WB_TARGET_MACHINE=dune', started)
+        self.assertTrue(any(c[0] == 'openOverlay' for c in out['calls']), out['calls'])
+
+    def test_a_machine_without_the_checkout_gets_the_install_note_and_no_terminal(self):
+        out = self.press(['g'], exec={'code': 1, 'stdout': '', 'stderr': ''}, **self.REMOTE)
+        self.assertFalse(any(c[0] == 'hc' for c in out['calls']), out['calls'])
+        notes = [c[1] for c in out['calls'] if c[0] == 'notify']
+        self.assertIn('not installed on dune', notes[0]['title'])
+
+    def test_a_local_popup_is_a_share_of_the_window(self):
+        out = self.press(['g'], focused={'space': 'sp1', 'tab': 'tb1', 'terminal': 't3', 'cwd': '/w'}, spaces=[{'id': 'sp1', 'machine': None}])
+        overlay = [c[1] for c in out['calls'] if c[0] == 'openOverlay'][0]
+        self.assertEqual((overlay['width'], overlay['height']), (0.85, 0.85))
+        self.assertEqual(overlay['layout']['content'], {'terminal': 't9'})
+        started = [c for c in out['calls'] if c[0] == 'hc'][0][1]
+        self.assertNotIn('--on', started); self.assertIn('--cwd', started)
+
+    def test_question_mark_lists_every_key_and_again_opens_the_reference(self):
+        out = self.press([{'key': '/', 'key_char': '?', 'modifiers': {'shift': True}}],
+                         focused={'space': 'sp1', 'tab': 'tb1', 'terminal': 't3', 'cwd': '/w'}, spaces=[])
+        self.assertTrue(out['all']); self.assertFalse(any(c[0] == 'hc' for c in out['calls']))
+        out = self.press([{'key': '/', 'key_char': '?', 'modifiers': {'shift': True}}] * 2,
+                         focused={'space': 'sp1', 'tab': 'tb1', 'terminal': 't3', 'cwd': '/w'}, spaces=[])
+        started = [c for c in out['calls'] if c[0] == 'hc'][0][1]
+        self.assertEqual(started[-2:], ['run', 'help'])
 
 
 class ThemeTests(HerdrAppFixture):
@@ -346,7 +467,7 @@ class InstallUpdateTests(HerdrAppFixture):
         self.fake('herdr', 'exit 1')
         self.fake_app('case "$1" in --version) echo "herdr-app 0.1.21" ;; check) exit "${TEST_CHECK_RC:-0}" ;; *) echo "{}" ;; esac')
         self.fake_hc('case "$*" in --version) echo "hc 0.1.23" ;; "machine ls --json") echo \'{"machines":[{"name":"dune"},{"name":"reef"}]}\' ;; exec*) case "$*" in *reef*) exit 0 ;; *) exit 1 ;; esac ;; *) echo "{}" ;; esac')
-        (self.app_home / 'mods/wb-prefix').mkdir(parents=True); (self.app_home / 'layouts').mkdir()
+        (self.app_home / 'mods/wb-prefix').mkdir(parents=True); self.started_app()
         (self.app_home / 'keys.json').write_text(keys)
         home = self.root / 'home'; home.mkdir()
         self.env.update(HOME=str(home), TMUX_CONFIG_DIR=str(installed), HERDR_CONFIG_PATH=str(self.root / 'absent.toml'),

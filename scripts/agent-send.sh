@@ -32,7 +32,19 @@ for space in spaces:
     for tab in space.get("tabs", []):
         for t in tab.get("terminals", []):
             if t.get("status") or t.get("app"):
-                print(t["terminal"], end=""); sys.exit(0)')
+                print(t["terminal"], end=""); sys.exit(0)' 2>/dev/null)
+        if [ -z "$pane" ]; then
+            # No app here (a target row on another machine): hc lists this machine's
+            # terminals and marks the agents with a status.
+            pane=$(hc ls --json 2>/dev/null | python3 -c '
+import json, sys
+try:
+    agents = [t for t in json.load(sys.stdin).get("terminals", []) if t.get("status")]
+except Exception:
+    agents = []
+agents.sort(key=lambda t: "/" in t.get("address", ""))
+print(agents[0]["address"] if agents else "", end="")' 2>/dev/null)
+        fi
         [ -n "$pane" ] || { echo 'No agent in the Herdr app.' >&2; exit 1; }
         hc send "$pane" "$text" >/dev/null && { wb_remember_agent herdr-app "$pane"; echo "Sent to $pane"; } ;;
     tmux)

@@ -281,9 +281,9 @@ def herdr_app_theme(identifier, theme):
     }
 
 
-def apply_herdr_app(identifier, root=ROOT):
-    """Every palette as a theme the Herdr app offers (wb-<id>), and the pick
-    selected in its window. Nothing is written where the app is not installed."""
+def write_herdr_app_themes(root=ROOT):
+    """Every palette as a theme the Herdr app offers (wb-<id>). Nothing is
+    written where the app is not installed; True when the files were written."""
     home = herdr_app_home()
     if not home.is_dir():
         return False
@@ -291,7 +291,12 @@ def apply_herdr_app(identifier, root=ROOT):
     themes.mkdir(exist_ok=True)
     for name, theme in catalog(root).items():
         atomic_write(themes / f'wb-{name}.json', json.dumps(herdr_app_theme(name, theme), indent=2) + '\n')
-    if not shutil.which('herdr-app'):
+    return True
+
+
+def apply_herdr_app(identifier, root=ROOT):
+    """The theme files, and the pick selected in the app's window (C-a C-t)."""
+    if not write_herdr_app_themes(root) or not shutil.which('herdr-app'):
         return False
     # A non-zero exit means no window is open; the theme is picked up when one is.
     return subprocess.run(['herdr-app', 'do', 'app.theme', '--name', f'wb-{identifier}'],
@@ -398,8 +403,8 @@ def main(argv=None):
         elif args.command == 'lazygit':
             launch_lazygit(args.arguments)
         elif args.command == 'herdr-app':
-            # The palettes as app themes and the current pick selected there; nothing else changes.
-            apply_herdr_app(current_theme()[0])
+            # The palettes as app theme files; a theme picked in the app stays (C-a C-t selects ours).
+            write_herdr_app_themes()
         else:
             if len(args.arguments) != 1:
                 parser.error('a theme identifier is required')

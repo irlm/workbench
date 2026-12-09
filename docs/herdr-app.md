@@ -43,7 +43,7 @@ line when one is used.
 `C-a`, then a key. Script actions open in a floating terminal over the
 layout and close when the script ends; `Esc` cancels the prefix, `C-a C-a`
 sends a literal Ctrl-A to the program, `C-a ?` lists every key (the
-workbench actions first; `?` again adds the app commands). Keys marked
+workbench actions first; `?` again opens the full reference). Keys marked
 *repeat* keep a 500 ms window in which the next key needs no prefix, as
 tmux's `bind -r`.
 
@@ -90,7 +90,9 @@ in `scripts/lib.sh` reads that pane's text on every host (the pickers and
 the history search use it).
 
 Rows with `where=target` run `hc run --on <machine>` with the machine's
-own `~/.config/tmux/scripts`; rows without run on this computer, so the notes,
+own `~/.config/tmux/scripts` (its home is asked for first: `hc exec` runs
+without a shell, so a `~` would reach it unexpanded) and that machine's bare
+ids in the `WB_TARGET_*` variables; rows without run on this computer, so the notes,
 projects, searches, theme and help are always local. `wb_backend` returns
 `herdr-app` when `HC_TERMINAL_ID` is set, `herdr` under the TUI, `tmux` in
 tmux.
@@ -117,6 +119,11 @@ app's palette, resuming Claude sessions after a reboot.
 
 - `~/.config/herdr-app/AGENTS.local.md` is yours; the installer writes it
   once with the workbench notes for an agent working in the app.
+- The renderer waits for the app's first start (`layouts/main.json`, which
+  the app writes every time it starts): a `keys.json` the app never wrote
+  would count as a personal edit and the default shortcuts would be gone.
+  `install.sh` says so when the app is new; the next `dotup` finishes the job.
+- A `keys.json` that is not valid JSON is reported and left alone.
 - `layouts/workbench.json` is written once; edit it freely (`herdr-app do
   layout.reset` is the way back, or delete it and rerun the renderer).
 - `keys.json`: the renderer touches only the three `ctrl-a` entries. Change

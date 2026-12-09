@@ -46,12 +46,16 @@ wb_backend() {
 # is also what Herdr reads. The second argument is the default.
 tmux_option() {
     local name=${1#@} value=""
-    if [ "$(wb_backend)" != herdr ]; then
-        # Also from a plain shell or a hook: a reachable tmux server answers.
-        value=$(tmux show-option -gqv "@$name" 2>/dev/null) || value=""
-    elif [ -r "$TMUX_USER_DIR/options.env" ]; then
-        value=$(awk -F '=' -v key="$name" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$TMUX_USER_DIR/options.env")
-    fi
+    case "$(wb_backend)" in
+        herdr|herdr-app)
+            # Both Herdr hosts read the machine's own settings file.
+            if [ -r "$TMUX_USER_DIR/options.env" ]; then
+                value=$(awk -F '=' -v key="$name" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$TMUX_USER_DIR/options.env")
+            fi ;;
+        *)
+            # Also from a plain shell or a hook: a reachable tmux server answers.
+            value=$(tmux show-option -gqv "@$name" 2>/dev/null) || value="" ;;
+    esac
     printf '%s' "${value:-${2:-}}"
 }
 

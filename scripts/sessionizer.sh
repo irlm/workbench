@@ -42,6 +42,26 @@ for workspace in snapshot.get("workspaces", []):
     print(identifier, workspace.get("label") or identifier, first.get(identifier, ""), sep="\t")'
 }
 
+# In the Herdr app a space plays the session's part; the app records its folder.
+app_spaces() {  # id<TAB>name<TAB>folder<TAB>machine, this computer's spaces first
+    herdr-app ls 2>/dev/null | python3 -c '
+import json, sys
+try:
+    spaces = json.load(sys.stdin).get("spaces", [])
+except Exception:
+    sys.exit(0)
+spaces.sort(key=lambda s: bool(s.get("machine")))
+for s in spaces:
+    print(s.get("id", ""), s.get("name") or s.get("id", ""), s.get("folder") or "", s.get("machine") or "", sep="\t")' 2>/dev/null
+}
+
+app_space_for() {  # the local space already open on this project, if any
+    local target=$1 id name path machine
+    while IFS=$'\t' read -r id name path machine; do
+        if [ -z "$machine" ] && [ "$path" = "$target" ]; then printf '%s' "$id"; return; fi
+    done < <(app_spaces)
+}
+
 herdr_workspace_for() {  # the workspace already showing this project, if any
     local target=$1 id label path
     if [ -f "$workspace_map" ]; then
@@ -61,6 +81,10 @@ list_choices() {
         while IFS=$'\t' read -r id name path; do
             [ -n "$id" ] && printf 'session\t%s\tSession: %s\n' "$id" "$name"
         done < <(herdr_workspaces)
+    elif [ "$backend" = herdr-app ]; then
+        while IFS=$'\t' read -r id name path machine; do
+            [ -n "$id" ] && printf 'session\t%s\tSession: %s%s\n' "$id" "$name" "${machine:+ on $machine}"
+        done < <(app_spaces)
     else
         while IFS=$'\t' read -r id name; do
             [ -n "$id" ] && printf 'session\t%s\tSession: %s\n' "$id" "$name"
@@ -94,6 +118,13 @@ print(json.load(sys.stdin)["result"]["workspace"]["workspace_id"], end="")') || 
             { printf '%s\t%s\n' "$session" "$target"; [ ! -f "$workspace_map" ] || grep -v "^$session"$'\t' "$workspace_map"; } > "$tmp"
             mv -f "$tmp" "$workspace_map"
         fi
+    elif [ "$backend" = herdr-app ]; then
+        session=$(app_space_for "$target")
+        if [ -z "$session" ]; then
+            # A new space opens focused; nothing to select afterwards.
+            wb_app_do space.new --name "$(basename "$target")" --folder "$target" >/dev/null || exit 1
+            session=new
+        fi
     else
     while IFS=$'\t' read -r id path; do
         if [ "$path" = "$target" ]; then session="$id"; break; fi
@@ -116,4 +147,5 @@ print(json.load(sys.stdin)["result"]["workspace"]["workspace_id"], end="")') || 
     target="$session"
 fi
 if [ "$backend" = herdr ]; then herdr workspace focus "$target" >/dev/null
+elif [ "$backend" = herdr-app ]; then [ "$target" = new ] || wb_app_do space.select --id "$target" >/dev/null
 elif [ -n "${TMUX:-}" ]; then tmux switch-client -t "$target"; else tmux attach-session -t "$target"; fi
