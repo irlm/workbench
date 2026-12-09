@@ -5,6 +5,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -36,7 +37,7 @@ class WorkflowTests(unittest.TestCase):
                         TMUX_CONFIG_DIR=str(REPO), TMUX_DATA_DIR=str(self.root / 'data'),
                         TMUX_CACHE_DIR=str(self.root / 'cache'), TMUX=str(self.root / 'socket') + ',1,0',
                         TMUX_LOCAL_CONF=str(self.root / 'local.conf'), TMUX_THEME_DIR=str(self.root / 'theme'),
-                        HELIX_CONFIG_HOME=str(self.root / 'helix'))
+                        HELIX_CONFIG_HOME=str(self.root / 'helix'), CLANGD_CONFIG_HOME=str(self.root / 'clangd'))
 
     def executable(self, name, body):
         path = self.bin / name
@@ -699,6 +700,22 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         result = subprocess.run([BASH, str(REPO / 'scripts/clipboard.sh')], env=env, input='hello', capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('\x1b]52;c;aGVsbG8=\x07', result.stdout)
+
+    def test_clangd_config_is_linked_and_a_personal_one_backed_up(self):
+        home = self.root / 'clangd'; home.mkdir()
+        (home / 'config.yaml').write_text('CompileFlags:\n  Add: [-Wall]\n')
+        script = f'source "{REPO}/scripts/install-lib.sh"; install_clangd_config "{REPO}/clangd/config.yaml"'
+        for _ in range(2):
+            result = subprocess.run([BASH, '-c', script], env=self.env, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(os.readlink(home / 'config.yaml'), str(REPO / 'clangd/config.yaml'))
+        self.assertEqual(len(list(home.glob('config.yaml.backup.*'))), 1)
+        # C++ sources only: -std=c++23 on a .c file is a clangd error on line 1.
+        text = (REPO / 'clangd/config.yaml').read_text()
+        self.assertIn('Add: [-std=c++23]', text)
+        pattern = re.search(r"PathMatch: '(.*)'", text).group(1)
+        for name, expected in (('main.cpp', True), ('a.hpp', True), ('x.cc', True), ('main.c', False), ('api.h', False)):
+            self.assertEqual(bool(re.fullmatch(pattern, name, re.I)), expected, name)
 
     def test_helix_config_is_linked_and_a_personal_one_backed_up(self):
         home = self.root / 'helix'; home.mkdir()

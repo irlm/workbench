@@ -90,6 +90,17 @@ if command -v hx >/dev/null 2>&1 && [ -f "$TMUX_CONFIG_DIR/helix/config.toml" ];
         fail "Helix config not linked from $TMUX_CONFIG_DIR/helix — run update.sh."
     fi
 fi
+if command -v clangd >/dev/null 2>&1 && [ -f "$TMUX_CONFIG_DIR/clangd/config.yaml" ]; then
+    if [ -n "${CLANGD_CONFIG_HOME:-}" ]; then clangd_config="$CLANGD_CONFIG_HOME/config.yaml"
+    elif [ "$(uname -s)" = Darwin ]; then clangd_config="$HOME/Library/Preferences/clangd/config.yaml"
+    else clangd_config="${XDG_CONFIG_HOME:-$HOME/.config}/clangd/config.yaml"
+    fi
+    if [ -L "$clangd_config" ] && [ "$(readlink "$clangd_config")" = "$TMUX_CONFIG_DIR/clangd/config.yaml" ]; then
+        echo '  clangd: config linked from this repo (C++23 where a folder has no compile flags).'
+    else
+        fail "clangd config not linked from $TMUX_CONFIG_DIR/clangd — run update.sh."
+    fi
+fi
 if command -v infocmp >/dev/null 2>&1 && ! infocmp tmux-256color >/dev/null 2>&1; then
     fail 'tmux-256color terminfo is missing — install your tmux/terminfo package.'
 fi

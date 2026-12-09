@@ -1,0 +1,20 @@
+# Managed by irlm/workbench (clangd/config.yaml); linked to clangd's user
+# config: ~/Library/Preferences/clangd on macOS, ~/.config/clangd on Linux,
+# copied to %LOCALAPPDATA%\clangd on Windows.
+#
+# clangd is the C and C++ language server of both Helix and Neovim. A folder
+# without compile_commands.json or compile_flags.txt gets the compiler's
+# default standard (C++17 with Apple clang, where std::print does not exist),
+# so a file built by hand with -std=c++23 compiles and still shows errors in
+# the editor. C++ sources are read as C++23 here; C files and .h are left
+# alone (-std=c++23 is an error on C).
+#
+# The flag is added last, so it also wins over an older -std from a project's
+# compile_commands.json. A project that must be checked against its own
+# standard says so in a .clangd file at its root:
+#   CompileFlags:
+#     Add: [-std=c++17]
+If:
+  PathMatch: '.*\.(cc|cpp|cxx|c\+\+|hh|hpp|hxx|h\+\+|ipp|tpp|cppm|ixx)'
+CompileFlags:
+  Add: [-std=c++23]

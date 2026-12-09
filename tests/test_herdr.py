@@ -35,7 +35,7 @@ class HerdrFixture(unittest.TestCase):
                         TMUX_DATA_DIR=str(self.root / 'data'), TMUX_CACHE_DIR=str(self.root / 'cache'),
                         TMUX_THEME_DIR=str(self.user), HERDR_ENV='1', HERDR_BIN_PATH=str(self.bin / 'herdr'),
                         HERDR_CONFIG_PATH=str(self.root / 'herdr' / 'config.toml'),
-                        HELIX_CONFIG_HOME=str(self.root / 'helix'), NVIM_CONFIG_DIR=str(self.root / 'no-nvim'))
+                        HELIX_CONFIG_HOME=str(self.root / 'helix'), CLANGD_CONFIG_HOME=str(self.root / 'clangd'), NVIM_CONFIG_DIR=str(self.root / 'no-nvim'))
 
     def fake_herdr(self, body='exit 0'):
         path = self.bin / 'herdr'

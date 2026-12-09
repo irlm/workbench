@@ -251,6 +251,7 @@ mkdir -p "$TMUX_DIR"
 
 clone_config workbench "$TMUX_DIR"
 install_helix_config "$TMUX_DIR/helix/config.toml"
+install_clangd_config "$TMUX_DIR/clangd/config.yaml"
 rm -f -- "$HOME/.config/tmux-user/profile"   # a desktop, not a server
 
 # Symlink ~/.tmux.conf for older tmux versions (< 3.1) that don't read ~/.config/tmux/

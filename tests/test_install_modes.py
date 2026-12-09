@@ -34,7 +34,7 @@ class InstallModeTests(unittest.TestCase):
     def test_default_is_the_workbench_without_toolchains_or_docker(self):
         self.assert_each(self.default, [
             'install_brew_tools desktop', 'install_helix_linux', 'clone_config workbench',
-            'install_helix_config', 'rm -f -- "$HOME/.config/tmux-user/profile"', 'install_tmux_plugins',
+            'install_helix_config', 'install_clangd_config', 'rm -f -- "$HOME/.config/tmux-user/profile"', 'install_tmux_plugins',
             'ensure_nerd_font', 'configure_terminal_font', 'install_shell_integration desktop',
             'install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR"', 'check_install_tools desktop',
             'gh extension install dlvhdr/gh-dash', 'install_quota_axi', 'install.sh --full'], label='default')
@@ -48,7 +48,7 @@ class InstallModeTests(unittest.TestCase):
 
     def test_server_stays_light_and_can_take_herdr(self):
         self.assert_each(self.server, [
-            'install_helix_linux', 'install_brew_tools server', 'clone_config workbench', 'install_helix_config',
+            'install_helix_linux', 'install_brew_tools server', 'clone_config workbench', 'install_helix_config', 'install_clangd_config',
             "printf 'server\\n' > \"$HOME/.config/tmux-user/profile\"", 'install_tmux_plugins',
             'install_shell_integration server', 'install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR"',
             'check_install_tools server'], label='server')
@@ -59,7 +59,7 @@ class InstallModeTests(unittest.TestCase):
     def test_full_hands_over_to_setup_with_everything(self):
         self.assertIn('TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"', self.install)
         self.assert_each(self.setup, [
-            'clone_config workbench', 'install_helix_config', 'install_helix_linux', 'install_brew_tools desktop',
+            'clone_config workbench', 'install_helix_config', 'install_clangd_config', 'install_helix_linux', 'install_brew_tools desktop',
             'rm -f -- "$HOME/.config/tmux-user/profile"', '"dandavison/delta"', '"Wilfred/difftastic"',
             'install_docker', 'rustup', 'cs install metals', 'brew install go', 'brew install openjdk',
             'install_oh_my_posh', 'install_nerd_font', 'configure_terminal_font', 'zsh-autosuggestions',

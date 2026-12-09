@@ -210,6 +210,7 @@ if [ "$MODE" = "server" ]; then
 
     clone_config workbench "$HOME/.config/tmux"
     install_helix_config "$HOME/.config/tmux/helix/config.toml"
+    install_clangd_config "$HOME/.config/tmux/clangd/config.yaml"
     # The profile marker keeps tmux, the updater and the doctor in server mode.
     mkdir -p "$HOME/.config/tmux-user"
     printf 'server\n' > "$HOME/.config/tmux-user/profile"
@@ -388,6 +389,7 @@ echo "Setting up configs..."
 
 clone_config workbench "$HOME/.config/tmux"
 install_helix_config "$HOME/.config/tmux/helix/config.toml"
+install_clangd_config "$HOME/.config/tmux/clangd/config.yaml"
 rm -f -- "$HOME/.config/tmux-user/profile"
 if [ "$WANT_NVIM" = 1 ]; then
     clone_config nvim "$HOME/.config/nvim"

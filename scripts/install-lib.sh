@@ -232,6 +232,28 @@ install_helix_config() {
     ln -sfn "$source" "$dest"
 }
 
+# Link this repo's clangd user config (the C++ standard for folders without a
+# compilation database); a hand-written one is backed up first. clangd reads
+# ~/Library/Preferences on macOS and XDG elsewhere.
+clangd_config_path() {
+    if [ -n "${CLANGD_CONFIG_HOME:-}" ]; then printf '%s/config.yaml\n' "$CLANGD_CONFIG_HOME"
+    elif [ "$(uname -s)" = Darwin ]; then printf '%s/Library/Preferences/clangd/config.yaml\n' "$HOME"
+    else printf '%s/clangd/config.yaml\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
+    fi
+}
+install_clangd_config() {
+    local source=$1 dest; dest=$(clangd_config_path)
+    [ -f "$source" ] || return 0
+    mkdir -p "$(dirname "$dest")"
+    if [ -L "$dest" ]; then
+        [ "$(readlink "$dest")" = "$source" ] && return 0
+    elif [ -f "$dest" ] && ! head -3 "$dest" | grep -q 'Managed by irlm/workbench'; then
+        mv -- "$dest" "$dest.backup.$(date +%Y%m%d-%H%M%S)"
+        printf 'Previous clangd config saved beside it as a .backup file\n'
+    fi
+    ln -sfn "$source" "$dest"
+}
+
 # Herdr: render this repo's config and plugin for it and wire the agent
 # integrations. Installs Herdr itself when wanted (desktops by default).
 install_herdr_workbench() {

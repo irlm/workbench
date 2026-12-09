@@ -67,6 +67,8 @@ Helix (`hx`) is the editor every install mode sets up: one package with its lang
 
 Neovim with the paired [irlm/nvim](https://github.com/irlm/nvim) config is the optional second editor: `install.sh --nvim`, or `INSTALL_NVIM=1` before `install.ps1`. An existing `~/.config/nvim` checkout keeps being updated without the flag. Its treesitter parsers need a C compiler and the `tree-sitter` tool, which the installers add only with Neovim.
 
+Both editors use clangd for C and C++. `clangd/config.yaml` from this repo is linked as clangd's user config (`~/Library/Preferences/clangd/config.yaml` on macOS, `~/.config/clangd/config.yaml` on Linux, copied to `%LOCALAPPDATA%\clangd` on Windows) and reads C++ sources as C++23. Without it, a folder that has no `compile_commands.json` or `compile_flags.txt` is parsed with the compiler's default standard, so a file built by hand with `-std=c++23` compiles while the editor underlines `std::print`. The flag also wins over an older `-std` from a project's compilation database; a project that must be checked against its own standard sets it in a `.clangd` file at its root (`CompileFlags: {Add: [-std=c++17]}`). C files are untouched.
+
 ## Windows on ARM
 
 With Neovim requested on an ARM64 Windows machine, the installer takes the x86_64 Neovim and tree-sitter builds, run under emulation, because Neovim compiles its treesitter parsers with gcc and gcc exists only for x86_64 on Windows; the parsers, the tree-sitter tool and the editor then share one architecture. Everything else is native. Intel machines are unaffected.

@@ -126,6 +126,7 @@ private_dir "$LOG_DIR" || exit 1
 source "$ASSET_DIR/scripts/install-lib.sh"
 printf '\n── Helix ──\n'
 if install_helix_config "$ASSET_DIR/helix/config.toml"; then echo '  OK: config linked'; else failed 'Helix config link'; fi
+if install_clangd_config "$ASSET_DIR/clangd/config.yaml"; then echo '  OK: clangd config linked (C++23 where a folder has no compile flags)'; else failed 'clangd config link'; fi
 # The managed shell file is generated; regenerate it so new defaults (EDITOR,
 # tool paths) reach existing installs. Personal rc files only get the include.
 managed_shell="$HOME/.config/tmux-user/shell.$(install_target_shell 2>/dev/null || echo none)"

@@ -394,6 +394,24 @@ if (Test-Path $helixSource) {
     Write-Host "  Helix config written to $helixConfig"
 }
 
+# --- clangd config ---------------------------------------
+# C++23 for C++ files in a folder without compile flags, for Helix and Neovim
+# alike (clangd's default is older, and std::print then shows as an error).
+$clangdDir = Join-Path $env:LOCALAPPDATA "clangd"
+$clangdConfig = Join-Path $clangdDir "config.yaml"
+$clangdSource = Join-Path $tmuxPath "clangd\config.yaml"
+if (Test-Path $clangdSource) {
+    New-Item -ItemType Directory -Path $clangdDir -Force | Out-Null
+    $existing = if (Test-Path $clangdConfig) { Get-Content $clangdConfig -Raw } else { "" }
+    if ($existing -and $existing -notmatch "Managed by irlm/workbench") {
+        New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+        Copy-Item $clangdConfig "$backupDir\clangd-config.yaml"
+        Write-Host "  Backed up your clangd config to $backupDir\"
+    }
+    Copy-Item $clangdSource $clangdConfig -Force
+    Write-Host "  clangd config written to $clangdConfig"
+}
+
 # --- PowerShell profile ----------------------------------
 Write-Host ""
 Write-Host "Configuring PowerShell profile..."

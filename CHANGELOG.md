@@ -4,6 +4,10 @@ All notable changes to this tmux configuration will be documented in this file.
 
 ## [Unreleased]
 
+### Editors
+
+- C++ in a folder without compile flags is read as C++23 by clangd, in Helix and Neovim: `clangd/config.yaml` is linked as clangd's user config by the installers and `dotup` (copied on Windows), and `doctor` checks the link. Before, a file built by hand with `-std=c++23` compiled while the editor reported `no member named 'print' in namespace 'std'`, because clangd fell back to the compiler's default standard (C++17 with Apple clang). C files are left alone; a project overrides the standard in its own `.clangd`.
+
 ### Agents
 
 - `C-a C-r` sends `/reload-plugins` to every Claude Code session under Herdr that is idle or done (`scripts/reload-agents.sh`), so a plugin updated on this machine loads everywhere without visiting each pane; working and blocked sessions are named instead of interrupted, other agent kinds are left alone. `dotup` runs it after the model-router plugin step reports a new version. On Windows the first run reached one idle session of two: Python ended each agent's line with CRLF and `idle\r` read as busy; the lines are written as bytes now, and the Windows CI runs the script through Git Bash against a fake `herdr`.
