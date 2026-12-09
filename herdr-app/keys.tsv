@@ -1,0 +1,50 @@
+key	label	command	args	repeat
+c	New tab	tab.new		
+x	Close pane	pane.close		
+|	Split side by side	pane.split	{"direction":"right"}	
+-	Split top and bottom	pane.split	{"direction":"down"}	
+p	Previous tab	tab.prev		
+]	Next tab	tab.next		
+1	Tab 1	tab.select	{"index":1}	
+2	Tab 2	tab.select	{"index":2}	
+3	Tab 3	tab.select	{"index":3}	
+4	Tab 4	tab.select	{"index":4}	
+5	Tab 5	tab.select	{"index":5}	
+6	Tab 6	tab.select	{"index":6}	
+7	Tab 7	tab.select	{"index":7}	
+8	Tab 8	tab.select	{"index":8}	
+9	Tab 9	tab.select	{"index":9}	
+z	Zoom or unzoom pane	pane.zoom		
+h	Focus left	pane.go	{"direction":"left"}	yes
+j	Focus down	pane.go	{"direction":"down"}	yes
+k	Focus up	pane.go	{"direction":"up"}	yes
+l	Focus right	pane.go	{"direction":"right"}	yes
+Left	Focus left	pane.go	{"direction":"left"}	yes
+Down	Focus down	pane.go	{"direction":"down"}	yes
+Up	Focus up	pane.go	{"direction":"up"}	yes
+Right	Focus right	pane.go	{"direction":"right"}	yes
+H	Resize left	pane.resize	{"direction":"left"}	yes
+J	Resize down	pane.resize	{"direction":"down"}	yes
+K	Resize up	pane.resize	{"direction":"up"}	yes
+L	Resize right	pane.resize	{"direction":"right"}	yes
+{	Swap pane up	pane.swap	{"direction":"up"}	yes
+}	Swap pane down	pane.swap	{"direction":"down"}	yes
+<	Move tab left	tab.move	{"by":-1}	
+>	Move tab right	tab.move	{"by":1}	
+,	Rename tab	tab.rename		
+.	Rename space	space.rename		
+N	New space	space.new		
+S	Space and tab picker	mod.open	{"name":"picker"}	
+W	Go to a space or tab	mod.open	{"name":"picker"}	
+Q	Close space	space.close		
+BSpace	Previous space	space.prev		yes
+b	Show or hide the sidebar	layout.toggle	{"id":"sidebar"}	
+C-n	Next agent	agent.next		yes
+C-p	Previous agent	agent.prev		yes
+Tab	Next pane	pane.go	{"direction":"right"}	yes
+[	Scroll back a page	terminal.scroll	{"pages":-1}	yes
+:	Command palette	app.palette		
+F1	The app's key list	app.help		
+q	Minimise the window	window.minimize		
+C-g	Worktree for a task	overlay	{"mod":"worktree","props":{"action":"new"}}	
+r	Reload the workbench files	wb.reload		

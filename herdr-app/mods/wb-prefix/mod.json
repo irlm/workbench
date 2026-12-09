@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Workbench prefix",
+  "overlay": { "kind": "popup", "at": "top", "offset": 64, "width": 560, "height": 440 },
+  "palette": [{ "title": "Workbench keys (C-a)", "command": "mod.open", "args": { "name": "wb-prefix" }, "group": "Workbench", "words": "prefix tmux popup" }]
+}

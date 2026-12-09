@@ -203,5 +203,74 @@ class AgentsPickerTests(HerdrAppFixture):
         self.assertNotIn('herdr-app do agent.focus --terminal t9', self.calls())
 
 
+class RendererTests(HerdrAppFixture):
+    def bindings(self):
+        result = self.run_script('scripts/herdr-app-config.sh', '--print-bindings')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = result.stdout.strip()
+        self.assertTrue(text.startswith('export default '), text[:60])
+        return json.loads(text[len('export default '):].rstrip(';'))
+
+    def test_bindings_cover_every_app_row_and_the_native_keys(self):
+        b = self.bindings()
+        self.assertTrue(b['scripts'].endswith('/scripts'))
+        self.assertEqual(b['remoteScripts'], '~/.config/tmux/scripts')
+        self.assertEqual(b['popupSize'], '85%')
+        rows = {(r['key'], r.get('id') or r.get('command')): r for r in b['rows']}
+        self.assertEqual(rows[('g', 'git')]['kind'], 'popup'); self.assertEqual(rows[('g', 'git')]['where'], 'target')
+        self.assertEqual(rows[('w', 'agents')]['where'], 'local')
+        self.assertEqual(rows[('C-v', 'editor-pick')]['size'], '60x12')
+        self.assertEqual(rows[('shell' if False else 'f', 'shell')]['missing'], '')
+        self.assertEqual(rows[('c', 'tab.new')]['kind'], 'app')
+        self.assertEqual(rows[('1', 'tab.select')]['args'], {'index': 1})
+        self.assertTrue(rows[('h', 'pane.go')]['repeat'])
+        self.assertEqual(rows[('r', 'wb.reload')]['kind'], 'reload')
+        self.assertNotIn(('C-s', 'save-sessions'), rows)   # tmux-only rows stay out
+
+    def test_keys_json_merge_keeps_personal_entries_and_is_idempotent(self):
+        self.fake_app()
+        self.app_home.mkdir(); (self.app_home / 'layouts').mkdir(); (self.app_home / 'mods').mkdir()
+        keys = self.app_home / 'keys.json'
+        keys.write_text('{"global":{"cmd-t":"tab.new","ctrl-a":"something"},"mod:editor":{"ctrl-s":"editor.save"}}')
+        self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
+        merged = json.loads(keys.read_text())
+        self.assertEqual(merged['global']['cmd-t'], 'tab.new')
+        self.assertEqual(merged['mod:editor'], {'ctrl-s': 'editor.save'})
+        self.assertEqual(merged['global']['ctrl-a'], 'mod.open:wb-prefix')
+        self.assertEqual(merged['terminal']['ctrl-a'], 'mod.open:wb-prefix')
+        self.assertEqual(merged['mod:wb-prefix']['ctrl-a'], 'wb-prefix.send-prefix')
+        stamp = keys.stat().st_mtime_ns
+        self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
+        self.assertEqual(keys.stat().st_mtime_ns, stamp)
+
+    def test_install_copies_mods_writes_layout_once_and_notes_once(self):
+        self.fake_app()
+        self.app_home.mkdir(); (self.app_home / 'layouts').mkdir()
+        (self.app_home / 'layouts/main.json').write_text('{"id":"root","type":"row","preview":"mods/sheet-tabs/preview.svg","children":[]}')
+        self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
+        self.assertTrue((self.app_home / 'mods/wb-prefix/main.js').is_file())
+        self.assertTrue((self.app_home / 'mods/wb-prefix/bindings.js').is_file())
+        layout = json.loads((self.app_home / 'layouts/workbench.json').read_text())
+        self.assertEqual(layout['title'], 'Workbench'); self.assertEqual(layout['preview'], 'layouts/workbench.svg')
+        self.assertTrue((self.app_home / 'layouts/workbench.svg').is_file())
+        self.assertIn('AGENTS.local.md', [p.name for p in self.app_home.iterdir()])
+        (self.app_home / 'AGENTS.local.md').write_text('mine\n')
+        (self.app_home / 'layouts/workbench.json').write_text('{"title":"Mine"}')
+        self.assertEqual(self.run_script('scripts/herdr-app-config.sh').returncode, 0)
+        self.assertEqual((self.app_home / 'AGENTS.local.md').read_text(), 'mine\n')
+        self.assertEqual((self.app_home / 'layouts/workbench.json').read_text(), '{"title":"Mine"}')
+        checks = [c for c in self.calls() if c.startswith('herdr-app check ')]
+        self.assertTrue(any(c.endswith('/mods/wb-prefix') for c in checks), checks)
+        self.assertEqual(self.calls().count('herdr-app do layout.switch --name workbench'), 1)
+
+    def test_a_failing_mod_check_aborts_the_install(self):
+        self.fake_app('case "$*" in check*) echo "SyntaxError: unexpected token" >&2; exit 1 ;; esac')
+        self.app_home.mkdir(); (self.app_home / 'layouts').mkdir()
+        result = self.run_script('scripts/herdr-app-config.sh')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('SyntaxError', result.stderr)
+        self.assertFalse((self.app_home / 'keys.json').exists())
+
+
 if __name__ == '__main__':
     unittest.main()
