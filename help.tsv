@@ -72,14 +72,18 @@ Git aliases (full setup)	gp gpl	Git push / pull	all
 Git aliases (full setup)	lg	Lazygit	all
 Git aliases (full setup)	ll	List files with Git status	all
 Panes	;	Last pane	herdr
-Panes	Tab	Next pane	herdr
+Panes	Tab	Next pane	herdr,herdr-app
 Panes	C-e	Open the scrollback in your editor	herdr
-Windows & sessions	p ]	Previous / next tab	herdr
-Windows & sessions	1-9	Switch tab	herdr
+Windows & sessions	p ]	Previous / next tab	herdr,herdr-app
+Windows & sessions	1-9	Switch tab	herdr,herdr-app
 Windows & sessions	q	Detach; everything keeps running	herdr
-Agents	C-n C-p	Next / previous agent	herdr
+Agents	C-n C-p	Next / previous agent	herdr,herdr-app
 Agents	C-o	Jump to what just notified	herdr
 Agents	sidebar	State per agent, task title, ctx size, changes per workspace	herdr
-Agents	b	Show or hide the sidebar	herdr
-Agents	F1	Herdr's own key list	herdr
+Agents	b	Show or hide the sidebar	herdr,herdr-app
+Agents	F1	Herdr's own key list	herdr,herdr-app
 Agents	C-s	Herdr settings	herdr
+Agents	sidebar	State per agent, its helpers, context size, waiting mark	herdr-app
+Windows & sessions	q	Minimise the window; everything keeps running	herdr-app
+Help & plugins	:	The app's command palette	herdr-app
+Help & plugins	r	Reload the workbench files in the app	herdr-app

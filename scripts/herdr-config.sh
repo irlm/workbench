@@ -187,9 +187,10 @@ name = "nord"'
          /@@STATUS_ENTRIES@@/ { print ENVIRON["WB_STATUS_ENTRIES"]; next }
          { gsub(/@@SCRIPTS@@/, scripts); gsub(/@@AGENT_SORT@@/, sort); gsub(/"@@WORKTREE_DIR@@"/, worktrees); print }' "$TEMPLATE"
     printf '\n# ─── Popups generated from actions.tsv ───────────────────\n'
-    while IFS=$'\t' read -r key id label _ hosts own; do
+    while IFS=$'\t' read -r key id label _ hosts own _; do   # the trailing _ takes columns after size (where)
         own=${own%$'\r'}
-        [ "$key" != key ] && [ -n "$id" ] && [ "${hosts:-all}" != tmux ] || continue
+        [ "$key" != key ] && [ -n "$id" ] || continue
+        case ",${hosts:-all}," in *,all,*|*,herdr,*) ;; *) continue ;; esac   # hosts is a list; herdr means the TUI
         # Herdr prompts for these itself (new_workspace, rename_*).
         case "$id" in new-session|rename-session|rename-window) continue ;; esac
         read -r width height <<< "$(popup_dimensions "$size" "$own")"
@@ -225,9 +226,10 @@ render_plugin() {
         printf '\n[[actions]]\nid = "%s"\ntitle = %s\ncontexts = ["workspace"]\ncommand = [%s, "plugin", "pane", "open", "--plugin", "%s", "--entrypoint", "%s", "--placement", "popup", "--width", "%s", "--height", "%s"]\n' \
             "$id" "$(toml_string "$label")" "$(toml_string "${HERDR_BIN_PATH:-herdr}")" "$PLUGIN_ID" "$id" "$size" "$size"
     done
-    while IFS=$'\t' read -r key id label _ hosts own; do
+    while IFS=$'\t' read -r key id label _ hosts own _; do   # the trailing _ takes columns after size (where)
         own=${own%$'\r'}
-        [ "$key" != key ] && [ -n "$id" ] && [ "${hosts:-all}" != tmux ] || continue
+        [ "$key" != key ] && [ -n "$id" ] || continue
+        case ",${hosts:-all}," in *,all,*|*,herdr,*) ;; *) continue ;; esac   # hosts is a list; herdr means the TUI
         case "$id" in new-session|rename-session|rename-window) continue ;; esac
         read -r width height <<< "$(popup_dimensions "$size" "$own")"
         printf '\n[[panes]]\nid = "%s"\ntitle = %s\nplacement = "popup"\nwidth = %s\nheight = %s\ncommand = ["bash", %s, "run", "%s"]\n' \

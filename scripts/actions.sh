@@ -182,7 +182,9 @@ case "${1:-palette}" in
     bind)
         while IFS=$'\t' read -r key id _ _ hosts _; do
             hosts=${hosts%$'\r'}
-            [ "$key" != key ] && [ "${hosts:-all}" != herdr ] || continue
+            # Only rows for tmux are bound here: hosts is a list (all, tmux, herdr, herdr-app).
+            [ "$key" != key ] || continue
+            case ",${hosts:-all}," in *,all,*|*,tmux,*) ;; *) continue ;; esac
             printf -v command '%q open %q' "$SCRIPT_DIR/actions.sh" "$id"
             tmux bind-key "$key" run-shell "$command"
         done < "$registry" ;;

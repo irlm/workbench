@@ -80,6 +80,12 @@ class RenderTests(HerdrFixture):
         self.assertIn('status_right.sh --plain', text)
         self.assertNotIn('@@', text)
 
+    def test_rows_for_both_herdr_hosts_are_still_rendered_for_the_tui(self):
+        # hosts is a list: "herdr,herdr-app" still means the TUI gets the popup.
+        text = self.rendered()
+        self.assertIn('run agents"', text)
+        self.assertIn('run reload-agents"', text)
+
     def test_native_prompts_and_tmux_only_rows_are_not_popups(self):
         text = self.rendered()
         for native in ('new-session', 'rename-session', 'rename-window'):
@@ -496,6 +502,7 @@ esac''')
         keys = [call.split()[2] for call in self.calls() if call.startswith('tmux bind-key ')]
         self.assertIn('C-d', keys)
         self.assertNotIn('w', keys)
+        self.assertNotIn('C-r', keys)   # reload-agents: Herdr hosts only
         self.assertIn('bind w choose-tree -Zw', (REPO / 'tmux.conf').read_text())   # heals a running server on reload
         rendered = self.run_script('scripts/herdr-config.sh', '--print')
         self.assertIn('key = "prefix+w"', rendered.stdout)

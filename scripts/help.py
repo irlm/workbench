@@ -57,15 +57,22 @@ def wrap(text, width):
     return result
 
 
+HOST_TITLES = {'tmux': 'TMUX SHORTCUTS', 'herdr': 'HERDR SHORTCUTS', 'herdr-app': 'HERDR APP SHORTCUTS'}
+
+
 def current_host():
-    """tmux or herdr: which multiplexer's keys the reference describes."""
+    """tmux, herdr (the TUI) or herdr-app: whose keys the reference describes."""
     if os.environ.get('TMUX'):
         return 'tmux'
-    return 'herdr' if os.environ.get('HERDR_ENV') == '1' else 'tmux'
+    if os.environ.get('HERDR_ENV') == '1':
+        return 'herdr'
+    return 'herdr-app' if os.environ.get('HC_TERMINAL_ID') else 'tmux'
 
 
 def applies(row, host):
-    return row.get('hosts', 'all') in ('all', host)
+    """hosts is a comma-separated list: all, tmux, herdr, herdr-app."""
+    hosts = [name.strip() for name in (row.get('hosts') or 'all').split(',')]
+    return 'all' in hosts or host in hosts
 
 
 def sections(root=ROOT, host=None):
@@ -145,7 +152,7 @@ def render(width, color=False, root=ROOT, palette=True, host=None):
     groups = sections(root, host)
     primary = [(title, items) for title, items in groups if title not in REFERENCES]
     reference = [(title, items) for title, items in groups if title in REFERENCES]
-    title, prefix = ('HERDR SHORTCUTS' if host == 'herdr' else 'TMUX SHORTCUTS'), 'Prefix: Ctrl-a'
+    title, prefix = HOST_TITLES.get(host, 'TMUX SHORTCUTS'), 'Prefix: Ctrl-a'
     if cells(title) + cells(prefix) + 4 <= usable:
         heading = style(title, HEADING, color) + ' ' * (usable - cells(title) - cells(prefix)) + style(prefix, KEY, color)
         lines = [heading]

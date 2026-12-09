@@ -1,38 +1,38 @@
-key	id	label	tool	hosts	size
-F	palette	Search commands	fzf	all	
-g	git	Git: lazygit	lazygit	all	
-G	github	GitHub dashboard	gh	all	
-f	shell	Floating shell	-	all	
-t	top	System monitor	btop|htop	all	
-d	docker	Docker dashboard	lazydocker	all	
-i	info	System information	-	all	100x36
-?	help	Tmux keybindings	python3&less	all	
-!	editor-help	Editor keybindings (Helix, Neovim)	less	all	
-n	notes	Notes	fzf	all	
-o	projects	Projects and sessions	fzf	all	
-/	history	Search pane history	fzf	all	
-e	search	Web search	python3&fzf	all	
-E	scoped-search	Web search: choose site	python3&fzf	all	
-a	ai	Ask AI	@ai	all	
-M	man	Manual page	man	all	
-C	cheat	Cheat.sh reference	curl&python3	all	
-V	tldr	tldr reference	tldr	all	
-C-u	update	Update environment	-	all	
-$	llm	LLM usage and limits	python3	all	
-C-f	open-file	Open a file:line from the pane	fzf	all	
-v	editor	Editor in this folder (split pane)	hx|nvim|vim	all	
-C-v	editor-pick	Choose editor, once or as default	fzf	all	60x12
-w	agents	Agents: state, jump, read, prompt	fzf	herdr
-C-r	reload-agents	Reload plugins in idle Claude sessions	python3	herdr	72x12
-C-b	last-agent	Back to the agent you last prompted	-	all	64x5
-C-d	review	Review changes: diff, open, send	fzf&git	all	
-C-g	worktree	Worktree for a task	fzf&git	all	
-s	ssh	SSH in new window	ssh	all	
-P	ssh-split	SSH in split pane	ssh	all	
-N	new-session	New session	-	all	
-.	rename-session	Rename session	-	all	
-,	rename-window	Rename window	-	all	
-C-t	themes	Choose theme	python3&fzf	all	
-A	special-days	Special day art	python3&fzf	all	
-Space	pick	Pick and copy text	fzf	all	
-u	urls	Pick a URL from the pane	fzf	all	
+key	id	label	tool	hosts	size	where
+F	palette	Search commands	fzf	all		
+g	git	Git: lazygit	lazygit	all		target
+G	github	GitHub dashboard	gh	all		
+f	shell	Floating shell	-	all		target
+t	top	System monitor	btop|htop	all		target
+d	docker	Docker dashboard	lazydocker	all		target
+i	info	System information	-	all	100x36	target
+?	help	Tmux keybindings	python3&less	all		
+!	editor-help	Editor keybindings (Helix, Neovim)	less	all		
+n	notes	Notes	fzf	all		
+o	projects	Projects and sessions	fzf	all		
+/	history	Search pane history	fzf	all		
+e	search	Web search	python3&fzf	all		
+E	scoped-search	Web search: choose site	python3&fzf	all		
+a	ai	Ask AI	@ai	all		
+M	man	Manual page	man	all		
+C	cheat	Cheat.sh reference	curl&python3	all		
+V	tldr	tldr reference	tldr	all		
+C-u	update	Update environment	-	all		target
+$	llm	LLM usage and limits	python3	all		
+C-f	open-file	Open a file:line from the pane	fzf	all		
+v	editor	Editor in this folder (split pane)	hx|nvim|vim	all		
+C-v	editor-pick	Choose editor, once or as default	fzf	all	60x12	
+w	agents	Agents: state, jump, read, prompt	fzf	herdr,herdr-app		
+C-r	reload-agents	Reload plugins in idle Claude sessions	python3	herdr,herdr-app	72x12	
+C-b	last-agent	Back to the agent you last prompted	-	all	64x5	
+C-d	review	Review changes: diff, open, send	fzf&git	all		target
+C-g	worktree	Worktree for a task	fzf&git	all		
+s	ssh	SSH in new window	ssh	all		
+P	ssh-split	SSH in split pane	ssh	all		
+N	new-session	New session	-	all		
+.	rename-session	Rename session	-	all		
+,	rename-window	Rename window	-	all		
+C-t	themes	Choose theme	python3&fzf	all		
+A	special-days	Special day art	python3&fzf	all		
+Space	pick	Pick and copy text	fzf	all		
+u	urls	Pick a URL from the pane	fzf	all		

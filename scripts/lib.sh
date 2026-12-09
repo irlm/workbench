@@ -29,12 +29,15 @@ esac
 # always decode, and a state icon cannot be written to a picker at all.
 export PYTHONUTF8=1
 
-# Which multiplexer started this script. Herdr strips the TMUX marker from
-# its panes and sets HERDR_ENV, so the two never look alike. "none" covers a
-# plain shell, cron, or a test that runs a script by hand.
+# Which multiplexer started this script. Herdr TUI strips the TMUX marker
+# from its panes and sets HERDR_ENV; the Herdr app's terminals are
+# herdr-core's, which set HC_TERMINAL_ID and neither of the others. So the
+# three never look alike. "none" covers a plain shell, cron, or a test that
+# runs a script by hand.
 wb_backend() {
     if [ -n "${TMUX:-}" ]; then printf 'tmux\n'
     elif [ "${HERDR_ENV:-}" = 1 ]; then printf 'herdr\n'
+    elif [ -n "${HC_TERMINAL_ID:-}" ]; then printf 'herdr-app\n'
     else printf 'none\n'; fi
 }
 
@@ -225,9 +228,11 @@ sys.exit(0 if names and all(re.match(r"^(-?)(zsh|bash|fish|sh|dash|nu|pwsh|power
 }
 
 # Does a registry row with this hosts field apply to the running backend?
-# Fields: all, tmux, herdr. A plain shell counts as tmux for the help text.
+# The field is a comma-separated list of all, tmux, herdr (the TUI) and
+# herdr-app. A plain shell counts as tmux for the help text.
 wb_host_match() {
     local hosts=${1:-all} backend
     backend=$(wb_backend); [ "$backend" != none ] || backend=tmux
-    [ "$hosts" = all ] || [ "$hosts" = "$backend" ]
+    case ",${hosts// /}," in *,all,*|*,"$backend",*) return 0 ;; esac
+    return 1
 }
