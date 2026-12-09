@@ -12,12 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/lib.sh"
 mode=${1:-hints}
 
-pane_text() {
-    case "$(wb_backend)" in
-        herdr) herdr pane read "$(herdr_active_pane)" --source recent-unwrapped --lines 2000 ;;
-        *) tmux capture-pane -pJS -2000 -t "${TMUX_SOURCE_PANE:-${TMUX_PANE:-}}" ;;
-    esac
-}
+pane_text() { wb_target_read 2000; }
 
 copy() { "$SCRIPT_DIR/clipboard.sh"; }
 

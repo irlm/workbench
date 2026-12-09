@@ -79,5 +79,24 @@ class BackendTests(HerdrAppFixture):
         self.assertIn('\tC-a g', out)
 
 
+class TargetPaneTests(HerdrAppFixture):
+    def test_pick_reads_the_target_terminal_through_hc_and_copies(self):
+        self.fake_hc('case "$*" in read*) printf "open https://a.example/x and /tmp/f.txt at 4f3a2b1c\\n" ;; esac')
+        (self.bin / 'fzf').write_text('#!/bin/bash\ncat | head -1\n'); (self.bin / 'fzf').chmod(0o755)
+        (self.bin / 'pbcopy').write_text('#!/bin/bash\ncat > "$TMUX_DATA_DIR/clip"\n'); (self.bin / 'pbcopy').chmod(0o755)
+        (self.root / 'data').mkdir()
+        result = self.run_script('scripts/pick.sh', 'hints', env=dict(self.env, WB_TARGET_TERMINAL='dune/t7'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('hc read dune/t7 --lines 2000', self.calls())
+        self.assertEqual((self.root / 'data/clip').read_text(), 'https://a.example/x')
+
+    def test_history_search_reads_the_target_terminal_through_hc(self):
+        self.fake_hc('case "$*" in read*) printf "one\\ntwo\\n" ;; esac')
+        (self.bin / 'fzf').write_text('#!/bin/bash\ncat | head -1\n'); (self.bin / 'fzf').chmod(0o755)
+        result = self.run_script('scripts/actions.sh', 'run', 'history')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('hc read t3 --lines 10000', self.calls())   # no WB_TARGET_TERMINAL: the terminal itself
+
+
 if __name__ == '__main__':
     unittest.main()

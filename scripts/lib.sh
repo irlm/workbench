@@ -87,6 +87,20 @@ wb_editor() {
     printf 'hx\n'
 }
 
+# The recent text of the pane an action was opened over, on every host:
+# tmux captures the source pane, the TUI reads the active pane, the app
+# reads the terminal the prefix mod named in WB_TARGET_TERMINAL (a full
+# address such as dune/t7; without it, this terminal). The argument is the
+# number of lines of history, 2000 by default.
+wb_target_read() {   # [lines]
+    local lines=${1:-2000}
+    case "$(wb_backend)" in
+        herdr-app) hc read "${WB_TARGET_TERMINAL:-${HC_TERMINAL_ID:?}}" --lines "$lines" ;;
+        herdr) herdr pane read "$(herdr_active_pane)" --source recent-unwrapped --lines "$lines" ;;
+        *) tmux capture-pane -pJS "-$lines" -t "${TMUX_SOURCE_PANE:-${TMUX_PANE:-}}" ;;
+    esac
+}
+
 # The agent you last prompted or jumped to (C-a C-b goes back to it):
 # "host<TAB>pane" in $TMUX_DATA_DIR/last-agent.
 wb_remember_agent() {   # <herdr|tmux> <pane>

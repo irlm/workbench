@@ -114,12 +114,7 @@ run_action() {
         notes|projects) if [ "$id" = notes ]; then output=notes.sh; else output=sessionizer.sh; fi
                         if ! row_available fzf; then "$SCRIPT_DIR/popup.sh" fzf; return $?; fi
                         "$SCRIPT_DIR/$output" ;;
-        history)
-            if [ "$backend" = herdr ]; then
-                herdr pane read "$(herdr_active_pane)" --source recent-unwrapped --lines 10000 | fzf --tac --no-sort
-            else
-                tmux capture-pane -pS -10000 -t "${TMUX_SOURCE_PANE:-${TMUX_PANE:-}}" | fzf --tac --no-sort
-            fi ;;
+        history) wb_target_read 10000 | fzf --tac --no-sort ;;
         search) "$SCRIPT_DIR/websearch.sh" ;;
         scoped-search) "$SCRIPT_DIR/websearch.sh" --pick ;;
         ai) "$SCRIPT_DIR/ai-ask.sh" ;;
