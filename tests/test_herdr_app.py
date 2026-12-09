@@ -155,5 +155,53 @@ class AppActionTests(HerdrAppFixture):
         self.assertIn('Press any key', result.stdout)
 
 
+TWO_SPACES = ('{"spaces":['
+  '{"id":"sp1","name":"workbench","folder":"/w","machine":null,"active":true,"tabs":[{"id":"tb1","name":"1","active":true,"terminals":['
+    '{"terminal":"t1","status":null,"app":null,"sub_agents":[]},'
+    '{"terminal":"t3","status":"working","app":"claude-code","name":null,"sub_agents":[]}]}]},'
+  '{"id":"dune/sp2","name":"api","folder":"","machine":"dune","active":false,"tabs":[{"id":"dune/tb2","name":"tests","active":true,"terminals":['
+    '{"terminal":"dune/t2","status":"blocked","app":"codex","name":null,"sub_agents":[]}]}]}]}')
+HC_LS = '{"terminals":[{"address":"t1","agent":"zsh","cwd":"/w"},{"address":"t3","agent":"claude-code","cwd":"/w","status":"working"},{"address":"dune/t2","agent":"codex","cwd":"/home/irlm/api","status":"blocked"}]}'
+
+
+class AgentsPickerTests(HerdrAppFixture):
+    def setUp(self):
+        super().setUp()
+        self.fake_app('case "$*" in ls*) printf %s \'' + TWO_SPACES + '\' ;; *) echo "{}" ;; esac')
+        self.fake_hc('case "$*" in "ls --json") printf %s \'' + HC_LS + '\' ;; read*) echo "screen of $2" ;; *) echo "{}" ;; esac')
+        (self.root / 'data').mkdir()
+
+    def test_agents_picker_lists_app_terminals_in_sidebar_order_and_focuses_the_pick(self):
+        rows = self.run_script('scripts/agents.sh', '--list').stdout.splitlines()
+        self.assertEqual([r.split('\t')[:2] for r in rows], [['herdr-app', 't3'], ['herdr-app', 'dune/t2']])
+        self.assertIn('workbench/1', rows[0]); self.assertIn('dune:api/tests', rows[1]); self.assertIn('~/api', rows[1])
+        (self.bin / 'fzf').write_text('#!/bin/bash\ncat | tail -1\n'); (self.bin / 'fzf').chmod(0o755)
+        result = self.run_script('scripts/agents.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('herdr-app do agent.focus --terminal dune/t2', self.calls())
+        self.assertEqual((self.root / 'data/last-agent').read_text(), 'herdr-app\tdune/t2\n')
+
+    def test_agent_preview_reads_the_terminal_and_shows_the_trend(self):
+        (self.root / 'data/agent-journal.tsv').write_text('1700000000\tsp1\tt3\tclaude\tworking\t60\n1700003000\tsp1\tt3\tclaude\tidle\t197\n')
+        result = self.run_script('scripts/agents.sh', '--preview', 'herdr-app', 't3')
+        self.assertTrue(result.stdout.startswith('Context 197k'), result.stdout)
+        self.assertIn('screen of t3', result.stdout)
+        self.assertIn('hc read t3 --lines 60', self.calls())
+
+    def test_a_terminal_that_closed_is_reported_not_blank(self):
+        self.fake_hc('case "$*" in read*) echo \'{"error":{"kind":"not_found","message":"no terminal t3"}}\' >&2; exit 3 ;; esac')
+        result = self.run_script('scripts/agents.sh', '--preview', 'herdr-app', 't3')
+        self.assertIn('t3 is no longer running', result.stdout)
+
+    def test_last_agent_goes_back_through_the_app(self):
+        (self.root / 'data/last-agent').write_text('herdr-app\tt3\n')
+        self.run_script('scripts/agents.sh', '--last')
+        self.assertIn('herdr-app do agent.focus --terminal t3', self.calls())
+        (self.root / 'data/last-agent').write_text('herdr-app\tt9\n')
+        result = self.run_script('scripts/agents.sh', '--last')
+        self.assertIn('no longer running', result.stdout)
+        self.assertNotIn('herdr-app do agent.focus --terminal t9', self.calls())
+
+
 if __name__ == '__main__':
     unittest.main()

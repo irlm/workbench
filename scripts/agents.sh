@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Every coding agent of this multiplexer in one list: under Herdr its agents
-# (state, workspace, task, time in that state, context size), under tmux the
-# panes running an agent. Enter jumps to it. Only the host the script runs
+# Every coding agent of this multiplexer in one list: under Herdr TUI its
+# agents (state, workspace, task, time in that state, context size), under
+# the Herdr app every terminal that reports a status, on every machine, with
+# its helpers beneath it, under tmux the panes running an agent. Enter jumps to it. Only the host the script runs
 # in is listed and touched. C-a w opens it under Herdr; tmux keeps its own
 # C-a w (the window tree), so there the picker is reached from the palette
 # of a Herdr window, or by running the script.
@@ -77,6 +78,64 @@ for a in agents:
 '
 }
 
+# The app: every terminal with a status, under its space and tab as the
+# sidebar lists them (herdr-app ls), helpers under their parent; the folder
+# from herdr-core (hc ls), which knows every machine's terminals.
+herdr_app_rows() {
+    { herdr-app ls 2>/dev/null; printf '\n@@hc@@\n'; hc ls --json 2>/dev/null; } | JOURNAL="$JOURNAL" python3 -c '
+import json, os, sys, time
+chunks = sys.stdin.read().split("\n@@hc@@\n", 1)
+try:
+    spaces = json.loads(chunks[0])["spaces"]
+except Exception:
+    spaces = []
+cwd = {}
+try:
+    for t in json.loads(chunks[1])["terminals"]:
+        cwd[t["address"]] = t.get("cwd") or ""
+except Exception:
+    pass
+last = {}
+try:
+    for line in open(os.environ["JOURNAL"], encoding="utf-8"):
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) >= 5:
+            last[parts[2]] = (float(parts[0]), parts[4])
+except (OSError, ValueError):
+    pass
+ICON = {"working": "◐", "blocked": "▲", "done": "✔", "idle": "○", "unknown": "?"}
+home = os.path.expanduser("~")
+def age(pane, state):
+    stamp = last.get(pane)
+    if not stamp or stamp[1] != state:
+        return ""
+    seconds = int(time.time() - stamp[0])
+    if seconds < 60: return f"{seconds}s"
+    if seconds < 3600: return f"{seconds // 60}m"
+    return f"{seconds // 3600}h{(seconds % 3600) // 60:02d}m"
+def short(path):
+    for prefix in (home, "/home/", "/Users/"):
+        if prefix == home and path.startswith(home): return "~" + path[len(home):]
+    parts = path.split("/")
+    if len(parts) > 3 and parts[1] in ("home", "Users"): return "~/" + "/".join(parts[3:])
+    return path
+def row(t, space, tab, indent=""):
+    address = t.get("terminal") or ""
+    state = t.get("status") or "unknown"
+    where = (space.get("machine") + ":" if space.get("machine") else "") + (space.get("name") or "") + "/" + (tab.get("name") or "")
+    agent = (t.get("app") or "").replace("claude-code", "claude")
+    print("\t".join(["herdr-app", address, f"{indent}{ICON.get(state, chr(63))} {state:<8}", where, agent, age(address, state), t.get("name") or "", short(cwd.get(address, ""))]))
+for space in spaces:
+    for tab in space.get("tabs", []):
+        for t in tab.get("terminals", []):
+            if not (t.get("status") or t.get("app")):
+                continue
+            row(t, space, tab)
+            for kid in t.get("sub_agents", []) or []:
+                row(kid, space, tab, "  ↳ ")
+'
+}
+
 tmux_rows() {
     tmux list-panes -a -F $'#{pane_id}\t#{session_name}/#{window_index}\t#{pane_current_command}\t#{pane_title}\t#{pane_current_path}' 2>/dev/null |
     awk -F '\t' '$3 ~ /^(claude|codex|node)$/ || $3 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ {
@@ -88,6 +147,7 @@ tmux_rows() {
 rows() {
     case "$backend" in
         herdr) herdr_rows ;;
+        herdr-app) herdr_app_rows ;;
         tmux) tmux_rows ;;
         *) return 1 ;;
     esac
@@ -116,6 +176,7 @@ PY
 preview() {   # <host> <pane>
     case "$1" in
         herdr) context_trend "$2"; herdr pane read "$2" --source visible 2>/dev/null ;;
+        herdr-app) context_trend "$2"; hc read "$2" --lines 60 2>/dev/null || echo "$2 is no longer running." ;;
         tmux) tmux capture-pane -p -t "$2" 2>/dev/null ;;
     esac
 }
@@ -123,6 +184,7 @@ preview() {   # <host> <pane>
 read_pane() {
     case "$1" in
         herdr) herdr agent read "$2" --source recent-unwrapped --lines 400 2>/dev/null | less -KR ;;
+        herdr-app) hc read "$2" --lines 400 2>/dev/null | less -KR ;;
         tmux) tmux capture-pane -pJS -400 -t "$2" | less -KR ;;
     esac
 }
@@ -131,6 +193,7 @@ focus() {
     wb_remember_agent "$1" "$2"
     case "$1" in
         herdr) herdr agent focus "$2" >/dev/null ;;
+        herdr-app) wb_app_do agent.focus --terminal "$2" >/dev/null ;;
         tmux) tmux switch-client -t "$(tmux display-message -p -t "$2" '#{session_name}')" 2>/dev/null
               tmux select-window -t "$(tmux display-message -p -t "$2" '#{session_name}:#{window_index}')"
               tmux select-pane -t "$2" ;;
@@ -143,6 +206,7 @@ send_prompt() {
     [ -n "$text" ] || return 0
     case "$host" in
         herdr) herdr agent prompt "$pane" "$text" >/dev/null && { wb_remember_agent herdr "$pane"; echo 'Sent.'; } ;;
+        herdr-app) hc send "$pane" "$text" >/dev/null && { wb_remember_agent herdr-app "$pane"; echo 'Sent.'; } ;;
         tmux) printf '%s' "$text" | tmux load-buffer -b wb-agent-prompt - && tmux paste-buffer -p -d -b wb-agent-prompt -t "$pane" && tmux send-keys -t "$pane" Enter && { wb_remember_agent tmux "$pane"; echo 'Sent.'; } ;;
     esac
     sleep 0.6
@@ -155,6 +219,8 @@ last_agent() {
     [ -n "$host" ] && [ -n "$pane" ] || { echo 'No agent prompted yet: C-a w, Helix - a, or the C-a C-d review send one.'; pause_close; return 0; }
     case "$host" in
         herdr) herdr agent list 2>/dev/null | grep -Fq "\"pane_id\": \"$pane\"" || herdr agent list 2>/dev/null | grep -Fq "\"pane_id\":\"$pane\"" || { echo "The last agent, $pane in Herdr, is no longer running."; pause_close; return 0; } ;;
+        herdr-app) hc ls --json 2>/dev/null | python3 -c 'import json, sys
+sys.exit(0 if any(t.get("address") == sys.argv[1] for t in json.load(sys.stdin).get("terminals", [])) else 1)' "$pane" || { echo "The last agent, $pane in the Herdr app, is no longer running."; pause_close; return 0; } ;;
         tmux) [ -n "$(tmux display-message -p -t "$pane" '#{pane_id}' 2>/dev/null)" ] || { echo "The last agent, $pane in tmux, is no longer running."; pause_close; return 0; } ;;
     esac
     focus "$host" "$pane"
@@ -165,7 +231,7 @@ case "${1:-}" in
     --preview) preview "$2" "$3"; exit ;;
     --last) last_agent; exit ;;
 esac
-[ "$backend" != none ] || { echo 'Not inside Herdr or tmux.' >&2; exit 1; }
+[ "$backend" != none ] || { echo 'Not inside Herdr, the Herdr app or tmux.' >&2; exit 1; }
 command -v fzf >/dev/null 2>&1 || { "$SCRIPT_DIR/popup.sh" fzf; exit $?; }
 while :; do
     list=$(rows)
