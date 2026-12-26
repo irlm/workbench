@@ -2,6 +2,9 @@ name: Workflow checks
 on:
   push:
   pull_request:
+# Read-only by default; the publish job alone asks for more.
+permissions:
+  contents: read
 jobs:
   unix:
     strategy:
@@ -22,10 +25,11 @@ jobs:
       - name: Shell syntax and static analysis
         shell: bash
         run: |
-          for file in install.sh setup.sh update.sh scripts/*.sh shell/full.bash shell/theme-env.sh; do bash -n "$file"; done
+          for file in install.sh setup.sh update.sh scripts/*.sh scripts/cpp/*.sh shell/full.bash shell/theme-env.sh; do bash -n "$file"; done
           zsh -n scripts/prompt.zsh
           zsh -n shell/full.zsh
-          shellcheck -S warning -x install.sh setup.sh update.sh scripts/*.sh shell/theme-env.sh
+          # SC2337 (grep -q in a pipe under pipefail) is new in shellcheck 0.12 and marks 17 lines that were here before it.
+          shellcheck -S warning -e SC2337 -x install.sh setup.sh update.sh scripts/*.sh scripts/cpp/*.sh shell/theme-env.sh
       - name: Regression and isolated tmux tests
         run: python3 -m unittest discover -s tests -v
   windows:
@@ -35,3 +39,87 @@ jobs:
       - name: PowerShell syntax and config preservation
         shell: pwsh
         run: ./tests/test-windows.ps1
+  # The cpp flavour: the tree for the cpp branch, exported, checked clean and tested in itself.
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install check tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tmux shellcheck zsh
+      - name: Export and check that nothing denied is left
+        run: |
+          python3 export/export-cpp.py "$RUNNER_TEMP/cpp"
+          python3 export/check-clean.py "$RUNNER_TEMP/cpp"
+      - name: The exported tree's own checks
+        working-directory: ${{ runner.temp }}/cpp
+        run: |
+          for file in install.sh update.sh scripts/*.sh scripts/cpp/*.sh; do bash -n "$file"; done
+          shellcheck -S warning -x install.sh update.sh scripts/*.sh scripts/cpp/*.sh shell/theme-env.sh
+          python3 -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpp-tree
+          path: ${{ runner.temp }}/cpp
+          include-hidden-files: true
+  # The exported tree installed on the two systems it is for.
+  install:
+    needs: export
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['fedora:latest', 'rockylinux:9']
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cpp-tree
+          path: cpp-tree
+      - name: Install from the exported tree
+        env:
+          WB_GITHUB_TOKEN: ${{ github.token }}   # read-only (see permissions above)
+        run: |
+          dnf install -y -q git which findutils
+          cd cpp-tree && git init -q -b cpp && git add -A
+          git -c user.name=check -c user.email=check@example.invalid commit -q -m export
+          WB_CLONE_SOURCE="$PWD" bash install.sh
+      - name: The tools are there and the health check finds nothing it forbids
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          for tool in tmux hx cmake ninja gdb clangd fzf rg; do command -v "$tool" || { echo "missing: $tool"; exit 1; }; done
+          bash "$HOME/.config/tmux/scripts/doctor.sh" | tee doctor.txt || true
+          grep -q 'Clean: none of the listed tools' doctor.txt
+          ! grep -q 'Not allowed here' doctor.txt
+  # Publishing is off until the repository variable CPP_PUBLISH is "true":
+  # the cpp branch only ever adds commits, so its first one is read by a person.
+  publish:
+    needs: [unix, export, install]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CPP_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export
+        run: |
+          python3 export/export-cpp.py "$RUNNER_TEMP/cpp"
+          python3 export/check-clean.py "$RUNNER_TEMP/cpp"
+      - name: Commit to the cpp branch
+        run: |
+          short=$(git rev-parse --short HEAD)
+          remote="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$remote" cpp >/dev/null; then
+            git clone -q --branch cpp --single-branch "$remote" "$RUNNER_TEMP/pub"
+          else
+            mkdir "$RUNNER_TEMP/pub" && git -C "$RUNNER_TEMP/pub" init -q -b cpp && git -C "$RUNNER_TEMP/pub" remote add origin "$remote"
+          fi
+          cd "$RUNNER_TEMP/pub"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/cpp/." .
+          git add -A
+          if git diff --cached --quiet; then echo 'The export did not change.'; exit 0; fi
+          git -c user.name='workbench export' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Export of $(date -u +%Y-%m-%d) from main@$short"
+          git push -q origin cpp

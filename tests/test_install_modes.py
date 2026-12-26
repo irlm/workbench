@@ -57,7 +57,8 @@ class InstallModeTests(unittest.TestCase):
         self.assertIn('[ "$MODE" = server ] && WANT_HERDR=0 || WANT_HERDR=1', self.install)
 
     def test_full_hands_over_to_setup_with_everything(self):
-        self.assertIn('TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"', self.install)
+        self.assertIn('TMUX_WANT_NVIM="$WANT_NVIM" bash "$TMPSCRIPT"', self.install)
+        self.assertIn('export TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER"', self.install)
         self.assert_each(self.setup, [
             'clone_config workbench', 'install_helix_config', 'install_clangd_config', 'install_helix_linux', 'install_brew_tools desktop',
             'rm -f -- "$HOME/.config/tmux-user/profile"', '"dandavison/delta"', '"Wilfred/difftastic"',

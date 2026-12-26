@@ -25,33 +25,59 @@ case "$(uname -s 2>/dev/null)" in
         ;;
 esac
 # Python reads and writes UTF-8 in every script. On Windows a pipe or a file
-# is cp1252 by default: Herdr's JSON (UTF-8, with pane titles in it) does not
-# always decode, and a state icon cannot be written to a picker at all.
+# is cp1252 by default: JSON with pane titles in it does not always decode,
+# and a state icon cannot be written to a picker at all.
 export PYTHONUTF8=1
 
-# Which multiplexer started this script. Herdr TUI strips the TMUX marker
-# from its panes and sets HERDR_ENV; the Herdr app's terminals are
-# herdr-core's, which set HC_TERMINAL_ID and neither of the others. So the
-# three never look alike. "none" covers a plain shell, cron, or a test that
-# runs a script by hand.
+# Which flavour of the workbench this checkout is: "cpp" in the exported C++
+# tree (a FLAVOUR file at its root), "main" everywhere else.
+wb_flavour() {
+    local flavour=""
+    [ ! -r "$TMUX_CONFIG_DIR/FLAVOUR" ] || IFS= read -r flavour < "$TMUX_CONFIG_DIR/FLAVOUR"
+    printf '%s\n' "${flavour:-main}"
+}
+
+# Are the C++ actions on? Always in the cpp flavour; elsewhere when
+# install.sh --cpp recorded cpp=on in options.env.
+wb_cpp_enabled() {
+    [ "$(wb_flavour)" = cpp ] || [ "$(wb_user_option cpp)" = on ]
+}
+
+# Does a registry row of this flavour apply here? "cpp" rows need the C++
+# actions on; every other row applies (the export removes what it must not carry).
+wb_flavour_match() {
+    case "${1:-all}" in cpp) wb_cpp_enabled ;; *) return 0 ;; esac
+}
+
+# Which multiplexer started this script. "none" covers a plain shell, cron,
+# or a test that runs a script by hand.
+# ai:begin
+# Herdr TUI strips the TMUX marker from its panes and sets HERDR_ENV; the
+# Herdr app's terminals are herdr-core's, which set HC_TERMINAL_ID and
+# neither of the others. So the three never look alike.
+# ai:end
 wb_backend() {
     if [ -n "${TMUX:-}" ]; then printf 'tmux\n'
+    # ai:begin
     elif [ "${HERDR_ENV:-}" = 1 ]; then printf 'herdr\n'
     elif [ -n "${HC_TERMINAL_ID:-}" ]; then printf 'herdr-app\n'
+    # ai:end
     else printf 'none\n'; fi
 }
 
 # Option lookup. Under tmux the value is the @option; everywhere else it is a
-# line "name=value" in ~/.config/tmux-user/options.env (the @ dropped), which
-# is also what Herdr reads. The second argument is the default.
+# line "name=value" in ~/.config/tmux-user/options.env (the @ dropped). The
+# second argument is the default.
 tmux_option() {
     local name=${1#@} value=""
     case "$(wb_backend)" in
+        # ai:begin
         herdr|herdr-app)
             # Both Herdr hosts read the machine's own settings file.
             if [ -r "$TMUX_USER_DIR/options.env" ]; then
                 value=$(awk -F '=' -v key="$name" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$TMUX_USER_DIR/options.env")
             fi ;;
+        # ai:end
         *)
             # Also from a plain shell or a hook: a reachable tmux server answers.
             value=$(tmux show-option -gqv "@$name" 2>/dev/null) || value="" ;;
@@ -91,20 +117,25 @@ wb_editor() {
     printf 'hx\n'
 }
 
-# The recent text of the pane an action was opened over, on every host:
-# tmux captures the source pane, the TUI reads the active pane, the app
-# reads the terminal the prefix mod named in WB_TARGET_TERMINAL (a full
-# address such as dune/t7; without it, this terminal). The argument is the
-# number of lines of history, 2000 by default.
+# The recent text of the pane an action was opened over: tmux captures the
+# source pane. The argument is the number of lines of history, 2000 by default.
+# ai:begin
+# The TUI reads the active pane, the app reads the terminal the prefix mod
+# named in WB_TARGET_TERMINAL (a full address such as dune/t7; without it,
+# this terminal).
+# ai:end
 wb_target_read() {   # [lines]
     local lines=${1:-2000}
     case "$(wb_backend)" in
+        # ai:begin
         herdr-app) hc read "${WB_TARGET_TERMINAL:-${HC_TERMINAL_ID:?}}" --lines "$lines" ;;
         herdr) herdr pane read "$(herdr_active_pane)" --source recent-unwrapped --lines "$lines" ;;
+        # ai:end
         *) tmux capture-pane -pJS "-$lines" -t "${TMUX_SOURCE_PANE:-${TMUX_PANE:-}}" ;;
     esac
 }
 
+# ai:begin
 # The Herdr app's command line, and an argv as the JSON list its commands
 # take: wb_app_do pane.split --direction right --argv "$(wb_argv_json hx .)".
 wb_app_do() { command "${HERDR_APP_BIN:-herdr-app}" "do" "$@"; }
@@ -116,6 +147,7 @@ wb_remember_agent() {   # <herdr|tmux> <pane>
     private_dir "$TMUX_DATA_DIR" 2>/dev/null || return 0
     printf '%s\t%s\n' "$1" "$2" > "$TMUX_DATA_DIR/last-agent"
 }
+# ai:end
 
 private_dir() {
     [ ! -L "$1" ] || return 1
@@ -136,23 +168,26 @@ wb_server_install() {
 }
 
 # tools.tsv scopes: all (every profile), desktop (not servers), nvim (only
-# when the optional Neovim config is checked out on a desktop).
+# when the optional Neovim config is checked out on a desktop), cpp (only
+# where the C++ actions are on, never on servers).
 tool_scope_filter() {
-    local profile=${1:-desktop} nvim=0
+    local profile=${1:-desktop} nvim=0 cpp=0
     [ "$profile" = server ] || [ ! -f "${NVIM_CONFIG_DIR:-$HOME/.config/nvim}/init.lua" ] || nvim=1
-    printf -- '-v profile=%s -v nvim=%s' "$profile" "$nvim"
+    [ "$profile" = server ] || ! wb_cpp_enabled || cpp=1
+    printf -- '-v profile=%s -v nvim=%s -v cpp=%s' "$profile" "$nvim" "$cpp"
 }
 
 managed_tools() {
     # shellcheck disable=SC2046
-    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim")) {print $1}' "$TMUX_CONFIG_DIR/tools.tsv"
+    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim") || (cpp && $4 == "cpp")) {print $1}' "$TMUX_CONFIG_DIR/tools.tsv"
 }
 
 brew_tools() {
     # shellcheck disable=SC2046
-    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && $2 != "-" && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim")) {print $2}' "$TMUX_CONFIG_DIR/tools.tsv"
+    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && $2 != "-" && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim") || (cpp && $4 == "cpp")) {print $2}' "$TMUX_CONFIG_DIR/tools.tsv"
 }
 
+# ai:begin
 # Herdr CLI. Inside a Herdr pane HERDR_BIN_PATH names the binary that owns
 # the session; WB_HERDR_SESSION lets tests aim every call at a named session.
 # `command` skips this function when the binary is found by name; without
@@ -205,6 +240,7 @@ herdr_latest_note() {
     [ -n "$latest" ] && [ -n "$have" ] || return 0
     if version_at_least "$latest" "$have"; then printf '(current)'; else printf '(%s available)' "$latest"; fi
 }
+# ai:end
 # version_at_least 0.9.5 0.9.10 -> true when the second is not older.
 version_at_least() {
     local want=$1 have=$2 a b
@@ -217,6 +253,7 @@ version_at_least() {
     done
     return 0
 }
+# ai:begin
 herdr_too_old() {   # prints the message, true when the installed Herdr is older than needed
     local have; have=$(herdr_version)
     version_at_least "$WB_HERDR_MIN_VERSION" "$have" && return 1
@@ -250,9 +287,10 @@ sys.exit(0 if names and all(re.match(r"^(-?)(zsh|bash|fish|sh|dash|nu|pwsh|power
     output=$(herdr pane run "$pane" "$command" 2>&1) || { printf 'Could not run "%s" in %s: %s\n' "$command" "$pane" "$output" >&2; return 1; }
 }
 
+# ai:end
 # Does a registry row with this hosts field apply to the running backend?
-# The field is a comma-separated list of all, tmux, herdr (the TUI) and
-# herdr-app. A plain shell counts as tmux for the help text.
+# The field is a comma-separated list of host names, or all. A plain shell
+# counts as tmux for the help text.
 wb_host_match() {
     local hosts=${1:-all} backend
     backend=$(wb_backend); [ "$backend" != none ] || backend=tmux

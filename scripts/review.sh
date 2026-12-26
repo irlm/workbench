@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# What changed in this repository, file by file, with the diff beside it:
-# the review step after an agent reports done. Enter opens the file in
-# $EDITOR at its first changed line, then comes back to the list.
+# What changed in this repository, file by file, with the diff beside it.
+# Enter opens the file in $EDITOR at its first changed line, then comes back
+# to the list.
 #
 #   review.sh [dir]     the picker over the repository containing dir (C-a C-d)
 #
-# Keys: Enter open · C-a send this file's diff to the agent · C-w the whole
-# diff · C-d toggle difftastic / delta · C-y copy the path · C-g lazygit.
+# Keys: Enter open · C-w the whole diff · C-d toggle difftastic / delta ·
+# C-y copy the path · C-g lazygit.
+# ai:begin
+# C-a sends this file's diff to the agent: the review step after it reports done.
+# ai:end
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/lib.sh
@@ -87,12 +90,16 @@ open_in_editor() {
     esac
 }
 
+expect_keys=ctrl-w,ctrl-d,ctrl-y,ctrl-g; send_hint=""
+# ai:begin
 send_to_agent() {
     local root=$1 file=$2 body
     body=$(file_diff "$root" "$file" never | head -300)
     printf 'About your change in %s:\n```diff\n%s\n```\n' "$file" "$body" | "$SCRIPT_DIR/agent-send.sh"
     sleep 0.8
 }
+expect_keys="ctrl-a,$expect_keys"; send_hint=' · C-a send to agent'
+# ai:end
 
 case "${1:-}" in
     --preview) file_diff "$2" "$3"; exit ;;
@@ -107,15 +114,17 @@ while :; do
     count=$(printf '%s\n' "$list" | wc -l | tr -d ' ')
     stat=$(git -C "$root" diff HEAD --shortstat 2>/dev/null | sed 's/^ *//')
     picked=$(printf '%s\n' "$list" | fzf --delimiter=$'\t' --with-nth=2.. --tabstop=1 --no-sort \
-        --prompt="Review ($(diff_tool)) > " --expect=ctrl-a,ctrl-w,ctrl-d,ctrl-y,ctrl-g \
-        --header="$count file(s) · ${stat:-untracked only} · Enter open · C-a send to agent · C-w whole diff · C-d delta/difft · C-y copy path · C-g lazygit" \
+        --prompt="Review ($(diff_tool)) > " --expect="$expect_keys" \
+        --header="$count file(s) · ${stat:-untracked only} · Enter open$send_hint · C-w whole diff · C-d delta/difft · C-y copy path · C-g lazygit" \
         --preview "WB_DIFF_TOOL=$(printf '%q' "$WB_DIFF_TOOL") bash $(printf '%q' "$0") --preview $(printf '%q' "$root") {1}" \
         --preview-window='right,65%,border-left') || exit 0
     key=""; line=$picked
     case "$picked" in *$'\n'*) key=${picked%%$'\n'*}; line=${picked#*$'\n'} ;; esac
     file=${line%%$'\t'*}
     case "$key" in
+        # ai:begin
         ctrl-a) [ -n "$file" ] && send_to_agent "$root" "$file" ;;
+        # ai:end
         ctrl-w) git -C "$root" diff HEAD --color=always | { command -v delta >/dev/null 2>&1 && delta --paging=always --line-numbers || less -KR; } ;;
         ctrl-d) if [ "$WB_DIFF_TOOL" = difft ]; then WB_DIFF_TOOL='delta'; else WB_DIFF_TOOL='difft'; fi
                 command -v difft >/dev/null 2>&1 || [ "$WB_DIFF_TOOL" != difft ] || { echo 'difft is not installed (difftastic).'; sleep 1; WB_DIFF_TOOL='delta'; }

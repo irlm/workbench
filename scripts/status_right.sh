@@ -4,10 +4,10 @@
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/lib.sh
 source "$SCRIPT_DIR/lib.sh"
-# --plain: no tmux colour directives, for hosts that strip escapes (Herdr's
-# tab bar shows the last line of output as plain text).
+# --plain: no tmux colour directives, for hosts that strip escapes and show
+# the last line of output as plain text.
 # --part net|cpu|ram|battery|holiday: only that reading, for a host that
-# colours whole entries (a Herdr with per-entry colours). The sample and its
+# colours whole entries. The sample and its
 # cache are shared, so several parts still cost one measurement.
 paint=1; part=""
 while [ $# -gt 0 ]; do
@@ -115,7 +115,7 @@ if [ -n "$cpu" ] && [ -n "$cpu_threshold" ] && [ "${cpu%%[.%]*}" -ge "$cpu_thres
     [ -z "$top_process" ] || cpu="$cpu ${top_process:0:14}"
 fi
 
-# Without colours (Herdr's tab bar) an icon says which reading is which.
+# Without colours an icon says which reading is which.
 if [ "$paint" -eq 0 ] && [ -n "$cpu" ]; then
     if [ "$ascii" = on ]; then cpu="CPU $cpu"; else cpu="$cpu_icon $cpu"; fi
 fi

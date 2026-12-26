@@ -1,0 +1,30 @@
+# What the health check of this flavour looks for and reports: programs on
+# PATH (tool:) and folders in the home directory (dir:) that belong to AI
+# coding tools. This is the one file of the branch where these names appear.
+tool:claude
+tool:codex
+tool:gemini
+tool:aider
+tool:ollama
+tool:cursor
+tool:cursor-agent
+tool:copilot
+tool:github-copilot-cli
+tool:herdr
+tool:herdr-app
+tool:hc
+tool:opencode
+tool:goose
+tool:amp
+tool:q
+dir:.claude
+dir:.codex
+dir:.gemini
+dir:.aider
+dir:.ollama
+dir:.cursor
+dir:.herdr
+dir:.config/herdr
+dir:.config/herdr-app
+dir:.config/github-copilot
+dir:.config/opencode

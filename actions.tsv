@@ -1,38 +1,45 @@
-key	id	label	tool	hosts	size	where
-F	palette	Search commands	fzf	all		
-g	git	Git: lazygit	lazygit	all		target
-G	github	GitHub dashboard	gh	all		
-f	shell	Floating shell	-	all		target
-t	top	System monitor	btop|htop	all		target
-d	docker	Docker dashboard	lazydocker	all		target
-i	info	System information	-	all	100x36	target
-?	help	Tmux keybindings	python3&less	all		
-!	editor-help	Editor keybindings (Helix, Neovim)	less	all		
-n	notes	Notes	fzf	all		
-o	projects	Projects and sessions	fzf	all		
-/	history	Search pane history	fzf	all		
-e	search	Web search	python3&fzf	all		
-E	scoped-search	Web search: choose site	python3&fzf	all		
-a	ai	Ask AI	@ai	all		
-M	man	Manual page	man	all		
-C	cheat	Cheat.sh reference	curl&python3	all		
-V	tldr	tldr reference	tldr	all		
-C-u	update	Update environment	-	all		target
-$	llm	LLM usage and limits	python3	all		
-C-f	open-file	Open a file:line from the pane	fzf	all		
-v	editor	Editor in this folder (split pane)	hx|nvim|vim	all		
-C-v	editor-pick	Choose editor, once or as default	fzf	all	60x12	
-w	agents	Agents: state, jump, read, prompt	fzf	herdr,herdr-app		
-C-r	reload-agents	Reload plugins in idle Claude sessions	python3	herdr,herdr-app	72x12	
-C-b	last-agent	Back to the agent you last prompted	-	all	64x5	
-C-d	review	Review changes: diff, open, send	fzf&git	all		target
-C-g	worktree	Worktree for a task	fzf&git	tmux,herdr		
-s	ssh	SSH in new window	ssh	all		
-P	ssh-split	SSH in split pane	ssh	all		
-N	new-session	New session	-	all		
-.	rename-session	Rename session	-	all		
-,	rename-window	Rename window	-	all		
-C-t	themes	Choose theme	python3&fzf	all		
-A	special-days	Special day art	python3&fzf	all		
-Space	pick	Pick and copy text	fzf	all		
-u	urls	Pick a URL from the pane	fzf	all		
+key	id	label	tool	hosts	size	where	flavour
+F	palette	Search commands	fzf	all			all
+g	git	Git: lazygit	lazygit	all		target	all
+G	github	GitHub dashboard	gh	all			main
+f	shell	Floating shell	-	all		target	all
+t	top	System monitor	btop|htop	all		target	all
+d	docker	Docker dashboard	lazydocker	all		target	all
+i	info	System information	-	all	100x36	target	all
+?	help	Tmux keybindings	python3&less	all			all
+!	editor-help	Editor keybindings (Helix, Neovim)	less	all			all
+n	notes	Notes	fzf	all			all
+o	projects	Projects and sessions	fzf	all			all
+/	history	Search pane history	fzf	all			all
+e	search	Web search	python3&fzf	all			all
+E	scoped-search	Web search: choose site	python3&fzf	all			all
+a	ai	Ask AI	@ai	all			ai
+M	man	Manual page	man	all			all
+C	cheat	Cheat.sh reference	curl&python3	all			all
+V	tldr	tldr reference	tldr	all			all
+C-u	update	Update environment	-	all		target	all
+$	llm	LLM usage and limits	python3	all			ai
+C-f	open-file	Open a file:line from the pane	fzf	all			all
+v	editor	Editor in this folder (split pane)	hx|nvim|vim	all			all
+C-v	editor-pick	Choose editor, once or as default	fzf	all	60x12		all
+w	agents	Agents: state, jump, read, prompt	fzf	herdr,herdr-app			ai
+C-r	reload-agents	Reload plugins in idle Claude sessions	python3	herdr,herdr-app	72x12		ai
+C-b	last-agent	Back to the agent you last prompted	-	all	64x5		ai
+C-d	review	Review changes: diff beside each file	fzf&git	all		target	all
+C-g	worktree	Worktree for a task	fzf&git	tmux,herdr			all
+s	ssh	SSH in new window	ssh	all			all
+P	ssh-split	SSH in split pane	ssh	all			all
+N	new-session	New session	-	all			all
+.	rename-session	Rename session	-	all			all
+,	rename-window	Rename window	-	all			all
+C-t	themes	Choose theme	python3&fzf	all			all
+A	special-days	Special day art	python3&fzf	all			all
+Space	pick	Pick and copy text	fzf	all			all
+u	urls	Pick a URL from the pane	fzf	all			all
+B	cpp-build	C++: build	cmake	tmux			cpp
+C-p	cpp-configure	C++: preset or build type	cmake&fzf	tmux			cpp
+C-e	cpp-errors	C++: errors of the last build	fzf&python3	tmux			cpp
+R	cpp-run	C++: build and run	cmake&fzf	tmux			cpp
+y	cpp-tests	C++: run tests (ctest)	ctest&fzf	tmux			cpp
+C-x	cpp-debug	C++: debug in gdb	gdb&cmake&fzf	tmux			cpp
+C-q	cpp-qtdocs	Qt documentation	fzf&w3m	tmux			cpp

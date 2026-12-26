@@ -1,0 +1,7 @@
+# Lines the deny-list may match in the export. One case-insensitive regular
+# expression per line, then a tab and the reason. A denied line passes only
+# when the denied match itself lies inside an allowed match.
+ssh-agent	OpenSSH's key agent
+SSH_AUTH_SOCK.*agent	OpenSSH's key agent
+User-Agent	the HTTP header
+path:scripts/forbidden-tools.txt	the list the health check searches the machine for

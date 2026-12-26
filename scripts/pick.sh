@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pick text from the pane behind the popup and copy it, or pick a URL and
-# open it. The Herdr stand-in for tmux-thumbs (C-a Space) and fzf-url (C-a u);
-# it also runs under tmux, where it reads the pane with capture-pane.
+# open it: a stand-in for tmux-thumbs (C-a Space) and fzf-url (C-a u) that
+# reads the pane through wb_target_read.
 #
 #   pick.sh hints    paths, URLs, hashes, UUIDs, addresses and long tokens -> clipboard
 #   pick.sh urls     URLs -> browser
@@ -24,7 +24,7 @@ mode = sys.argv[1]
 text = sys.stdin.read()
 url = r'(?:https?|ftp|ssh|git)://[^\s<>"\')\]]+'
 if mode == 'files':
-    # path[:line[:col]] as agents and compilers print them; only existing files.
+    # path[:line[:col]] as compilers and other tools print them; only existing files.
     import os
     seen = []
     for match in re.finditer(r'(?<![\w/])((?:~|\.{1,2})?/?(?:[\w.@+-]+/)*[\w.@+-]+\.[A-Za-z0-9]{1,8})(?::(\d+))?', text):

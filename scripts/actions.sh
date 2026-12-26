@@ -9,7 +9,9 @@ backend=$(wb_backend)
 row_available() {
     local tools=$1 candidate group found
     [ "$tools" != - ] || return 0
+    # ai:begin
     [ "$tools" != @ai ] || tools="${TMUX_AI_COMMAND:-$(tmux_option @ai_command claude)}"
+    # ai:end
     local -a groups candidates
     IFS='&' read -r -a groups <<< "$tools"
     for group in "${groups[@]}"; do
@@ -22,20 +24,28 @@ row_available() {
     done
 }
 list_actions() {
-    local key id label tool hosts state
-    while IFS=$'\t' read -r key id label tool hosts _; do
+    local line key id label tool hosts flavour state
+    while IFS= read -r line; do
+        # read folds empty tab fields together, so the last column is cut from the line itself.
+        line=${line%$'\r'}; flavour=${line##*$'\t'}   # a CRLF checkout must not hide every row
+        IFS=$'\t' read -r key id label tool hosts _ <<< "$line"
         [ "$key" != key ] || continue
-        hosts=${hosts%$'\r'}   # a CRLF checkout must not hide every row
         wb_host_match "$hosts" || continue
+        wb_flavour_match "$flavour" || continue
         state=ready; row_available "$tool" || state="missing $tool"
         printf '%s\tC-a %-4s %-32s [%s]\n' "$id" "$key" "$label" "$state"
     done < "$registry"
 }
 run_action() {
-    local id=$1 query output rc rows
+    local id=$1 query output rc
+    # ai:begin
+    local rows
+    # ai:end
     case "$id" in
         git) "$SCRIPT_DIR/lazygit.sh" ;;
+        # ai:begin
         github) "$SCRIPT_DIR/popup.sh" --gh-ext gh-dash -- 'gh dash' ;;
+        # ai:end
         docker) "$SCRIPT_DIR/popup.sh" lazydocker ;;
         top) "$SCRIPT_DIR/popup.sh" --any btop htop ;;
         shell) "${SHELL:-/bin/sh}" ;;
@@ -48,17 +58,23 @@ run_action() {
             # this one: under tmux `open` already made the split and runs this
             # inside it. C-a C-v picks another one, once or as the default.
             editor=$(wb_editor)
+            # ai:begin
             case "$backend" in
                 herdr) herdr_split_run "$(herdr_active_pane)" right "$editor ." >/dev/null || { pause_close; return 1; }; return ;;
                 herdr-app) wb_app_do pane.split --direction right --argv "$(wb_argv_json "$editor" .)" >/dev/null || { pause_close; return 1; }; return ;;
             esac
+            # ai:end
             exec "$editor" . ;;
         editor-pick) "$SCRIPT_DIR/editor.sh" ;;
+        # ai:begin
         agents) "$SCRIPT_DIR/agents.sh" ;;
         last-agent) "$SCRIPT_DIR/agents.sh" --last ;;
         reload-agents) "$SCRIPT_DIR/reload-agents.sh"; rc=$?; pause_close; return "$rc" ;;
+        # ai:end
         review) "$SCRIPT_DIR/review.sh" ;;
+        cpp-*) "$SCRIPT_DIR/cpp/${id#cpp-}.sh" ;;
         worktree) "$SCRIPT_DIR/worktree.sh" ;;
+        # ai:begin
         llm)
             # The card is drawn with curses. Windows Python has it only with
             # the windows-curses package (install.ps1 adds it); status 3 means
@@ -75,6 +91,7 @@ run_action() {
             case "$rows" in ''|*[!0-9]*) rows=24 ;; esac
             if [ "$(( $(printf '%s\n' "$output" | wc -l) + 3 ))" -le "$rows" ]; then printf '%s\n' "$output"; pause_close
             else printf '%s\n' "$output" | less -R; fi ;;
+        # ai:end
         palette) selected=$(list_actions | fzf --delimiter=$'\t' --with-nth=2.. --prompt='Command > ') || return 0
                  [ -n "$selected" ] || return 0
                  selected=${selected%%$'\t'*}
@@ -117,7 +134,9 @@ run_action() {
         history) wb_target_read 10000 | fzf --tac --no-sort ;;
         search) "$SCRIPT_DIR/websearch.sh" ;;
         scoped-search) "$SCRIPT_DIR/websearch.sh" --pick ;;
+        # ai:begin
         ai) "$SCRIPT_DIR/ai-ask.sh" ;;
+        # ai:end
         man|cheat|tldr)
             printf '%s: ' "$id"; IFS= read -r query || return 0
             [ -n "$query" ] || return 0
@@ -133,6 +152,7 @@ run_action() {
         new-session|rename-session|rename-window)
             printf '%s: ' "$id"; IFS= read -r query || return 0
             [ -n "$query" ] || return 0
+            # ai:begin
             if [ "$backend" = herdr ]; then
                 case "$id" in
                     new-session) herdr workspace create --cwd "$PWD" --label "$query" --focus >/dev/null ;;
@@ -150,19 +170,21 @@ run_action() {
                 esac || { pause_close; return 1; }
                 return
             fi
+            # ai:end
             case "$id" in
                 new-session) tmux new-session -d -s "$query" && tmux switch-client -t "=$query" ;;
                 rename-session) tmux rename-session -- "$query" ;;
                 rename-window) tmux rename-window -- "$query" ;;
             esac ;;
         update)
-            # Windows (Git Bash under Herdr): the PowerShell installer is the updater.
+            # Windows (Git Bash): the PowerShell installer is the updater.
             case "$(uname -s)" in
                 MINGW*|MSYS*|CYGWIN*) powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$SCRIPT_DIR/../install.ps1")"; rc=$? ;;
                 *) "$SCRIPT_DIR/../update.sh"; rc=$? ;;
             esac
             pause_close; return "$rc" ;;
         ssh|ssh-split)
+            # ai:begin
             # Under the app a host that is one of its machines (hc machine ls)
             # gets a space there, so its agents join the sidebar; any other
             # host is a plain ssh in a tab or a split.
@@ -195,16 +217,19 @@ sys.exit(0 if any(m.get("name") == sys.argv[1] for m in json.load(sys.stdin).get
                 herdr pane run "$output" "ssh $(printf '%q' "$query")" >/dev/null || { pause_close; return 1; }
                 return
             fi
+            # ai:end
             "$SCRIPT_DIR/ssh-remote.sh" ;;
         *) printf 'Unknown action: %s\n' "$id" >&2; return 2 ;;
     esac
 }
 case "${1:-palette}" in
     bind)
-        while IFS=$'\t' read -r key id _ _ hosts _; do
-            hosts=${hosts%$'\r'}
-            # Only rows for tmux are bound here: hosts is a list (all, tmux, herdr, herdr-app).
+        while IFS= read -r line; do
+            line=${line%$'\r'}; flavour=${line##*$'\t'}   # the last column; read folds empty fields together
+            IFS=$'\t' read -r key id _ _ hosts _ <<< "$line"
+            # Only rows for tmux are bound here: hosts is a list of host names, or all.
             [ "$key" != key ] || continue
+            wb_flavour_match "$flavour" || continue
             case ",${hosts:-all}," in *,all,*|*,tmux,*) ;; *) continue ;; esac
             printf -v command '%q open %q' "$SCRIPT_DIR/actions.sh" "$id"
             tmux bind-key "$key" run-shell "$command"
@@ -215,7 +240,10 @@ case "${1:-palette}" in
         tools=$(awk -F '\t' -v id="$id" '$2 == id {print $4}' "$registry")
         [ -n "$tools" ] || { printf 'Unknown action: %s\n' "$id" >&2; exit 2; }
         if ! row_available "$tools"; then
-            printf 'Missing dependency for %s: %s\nRepair managed tools with ~/.config/tmux/update.sh --fix; configure optional AI wrappers with @ai_command.\n' "$id" "$tools"
+            printf 'Missing dependency for %s: %s\nRepair managed tools with ~/.config/tmux/update.sh --fix.\n' "$id" "$tools"
+            # ai:begin
+            printf 'Configure optional AI wrappers with @ai_command.\n'
+            # ai:end
             pause_close
             exit 127
         fi
@@ -223,8 +251,10 @@ case "${1:-palette}" in
 
     open)
         id=${2:-palette}
+        # ai:begin
         # Under both Herdrs the popup already exists (Herdr's own, or the prefix mod's).
         if [ "$backend" = herdr ] || [ "$backend" = herdr-app ]; then "$SCRIPT_DIR/actions.sh" run "$id"; exit $?; fi
+        # ai:end
         # Pass cwd as a tmux argument; free text is read inside the popup.
         cwd=$(tmux display-message -p '#{pane_current_path}')
         pane=$(tmux display-message -p '#{pane_id}')
@@ -232,6 +262,8 @@ case "${1:-palette}" in
         case "$id" in
             ssh) tmux new-window -n ssh -c "$cwd" "$command" ;;
             ssh-split|editor) tmux split-window -h -c "$cwd" "$command" ;;
+            # The build has no picker: it starts in the work pane at once.
+            cpp-build) TMUX_SOURCE_PANE="$pane" "$SCRIPT_DIR/cpp/build.sh" "$cwd" ;;
             *) size=$(tmux_option @popup_size 85%)
                case "$size" in *[!0-9%]*|'') size=85% ;; esac
                width=$size; height=$size

@@ -27,8 +27,10 @@ rows() {
 
 open_beside() {   # <editor>: in the pane's folder, in a split beside it
     case "$backend" in
+        # ai:begin
         herdr) herdr_split_run "$(herdr_active_pane)" right "$1 ." >/dev/null || { pause_close; return 1; } ;;
         herdr-app) wb_app_do pane.split --direction right --argv "$(wb_argv_json "$1" .)" >/dev/null || { pause_close; return 1; } ;;
+        # ai:end
         tmux) tmux split-window -h -t "${TMUX_SOURCE_PANE:-}" -c "$PWD" "$1 ." ;;
         *) exec "$1" . ;;
     esac

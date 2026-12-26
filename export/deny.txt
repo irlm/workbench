@@ -1,0 +1,15 @@
+# Terms that must not appear in the cpp export: one case-insensitive regular
+# expression per line, matched against every path and every line of text.
+claude
+codex
+anthropic
+openai
+chatgpt
+herdr
+copilot
+gemini
+ollama
+\bllms?\b
+\bAI\b
+\bagents?\b
+model-router

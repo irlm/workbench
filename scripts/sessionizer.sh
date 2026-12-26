@@ -21,10 +21,11 @@ project_paths() {
     done <<< "$roots"
 }
 
+backend=$(wb_backend)
+# ai:begin
 # Under Herdr a workspace plays the session's part. Herdr does not record a
 # workspace's directory, so the map written at creation time is consulted
 # first and the live pane directories second.
-backend=$(wb_backend)
 workspace_map="$TMUX_DATA_DIR/herdr-workspaces"
 
 herdr_workspaces() {  # id<TAB>label<TAB>directory of its first pane
@@ -74,18 +75,24 @@ herdr_workspace_for() {  # the workspace already showing this project, if any
         if [ "$path" = "$target" ]; then printf '%s' "$id"; return; fi
     done < <(herdr_workspaces)
 }
+# ai:end
 
 list_choices() {
-    local id name path canonical
+    local id name path canonical listed=0
+    # ai:begin
     if [ "$backend" = herdr ]; then
+        listed=1
         while IFS=$'\t' read -r id name path; do
             [ -n "$id" ] && printf 'session\t%s\tSession: %s\n' "$id" "$name"
         done < <(herdr_workspaces)
     elif [ "$backend" = herdr-app ]; then
+        listed=1
         while IFS=$'\t' read -r id name path machine; do
             [ -n "$id" ] && printf 'session\t%s\tSession: %s%s\n' "$id" "$name" "${machine:+ on $machine}"
         done < <(app_spaces)
-    else
+    fi
+    # ai:end
+    if [ "$listed" = 0 ]; then
         while IFS=$'\t' read -r id name; do
             [ -n "$id" ] && printf 'session\t%s\tSession: %s\n' "$id" "$name"
         done < <(tmux list-sessions -F $'#{session_id}\t#{session_name}' 2>/dev/null || true)
@@ -105,8 +112,10 @@ IFS=$'\t' read -r kind target _ <<< "$selected"
 if [ "$kind" = project ]; then
     [ -d "$target" ] || exit 1
     target=$(cd "$target" && pwd -P)
-    session=""
+    session=""; found=0
+    # ai:begin
     if [ "$backend" = herdr ]; then
+        found=1
         session=$(herdr_workspace_for "$target")
         if [ -z "$session" ]; then
             label=$(basename "$target")
@@ -119,16 +128,19 @@ print(json.load(sys.stdin)["result"]["workspace"]["workspace_id"], end="")') || 
             mv -f "$tmp" "$workspace_map"
         fi
     elif [ "$backend" = herdr-app ]; then
+        found=1
         session=$(app_space_for "$target")
         if [ -z "$session" ]; then
             # A new space opens focused; nothing to select afterwards.
             wb_app_do space.new --name "$(basename "$target")" --folder "$target" >/dev/null || exit 1
             session=new
         fi
-    else
-    while IFS=$'\t' read -r id path; do
-        if [ "$path" = "$target" ]; then session="$id"; break; fi
-    done < <(tmux list-sessions -F $'#{session_id}\t#{@project_path}' 2>/dev/null || true)
+    fi
+    # ai:end
+    if [ "$found" = 0 ]; then
+        while IFS=$'\t' read -r id path; do
+            if [ "$path" = "$target" ]; then session="$id"; break; fi
+        done < <(tmux list-sessions -F $'#{session_id}\t#{@project_path}' 2>/dev/null || true)
     fi
     if [ -z "$session" ]; then
         label=$(basename "$target" | tr -c '[:alnum:]_-' '-')
@@ -146,6 +158,9 @@ print(json.load(sys.stdin)["result"]["workspace"]["workspace_id"], end="")') || 
     mv -f "$tmp" "$recent"
     target="$session"
 fi
-if [ "$backend" = herdr ]; then herdr workspace focus "$target" >/dev/null
-elif [ "$backend" = herdr-app ]; then [ "$target" = new ] || wb_app_do space.select --id "$target" >/dev/null
-elif [ -n "${TMUX:-}" ]; then tmux switch-client -t "$target"; else tmux attach-session -t "$target"; fi
+# ai:begin
+if [ "$backend" = herdr ]; then herdr workspace focus "$target" >/dev/null; exit
+elif [ "$backend" = herdr-app ]; then [ "$target" = new ] || wb_app_do space.select --id "$target" >/dev/null; exit
+fi
+# ai:end
+if [ -n "${TMUX:-}" ]; then tmux switch-client -t "$target"; else tmux attach-session -t "$target"; fi

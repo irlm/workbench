@@ -13,50 +13,49 @@
   Arrows     Move between panes too                 Agents
   H J K L    Resize left/down/up/right
   z          Zoom or unzoom pane                    C-b        Back to the agent you last prompted
-  x          Close pane                             C-d        Review changes: diff, open, send
-  b          Move pane to a new window              C-g        Worktree for a task
-  @          Join marked pane
+  x          Close pane                             C-d        Review changes: diff beside each
+  b          Move pane to a new window                         file
+  @          Join marked pane                       C-g        Worktree for a task
   { }        Swap panes
-  m          Mark pane                              Copy mode (no prefix)
-  q          Show pane numbers
-  Y          Toggle synchronized typing             C-a [      Enter copy mode
+  m          Mark pane
+  q          Show pane numbers                      Copy mode (no prefix)
+  Y          Toggle synchronized typing
+                                                    C-a [      Enter copy mode
                                                     v          Begin selection
-                                                    y          Copy selection and exit
-  Windows & sessions                                C-v        Toggle rectangle selection
-                                                    H L        Start / end of line
-  c          New window                             / ?        Search forward / backward
-  X          Close window                           Esc        Exit copy mode
-  w          Window tree (tmux); under Herdr the
-             agents picker
-  W          Choose window                          Help & plugins
+  Windows & sessions                                y          Copy selection and exit
+                                                    C-v        Toggle rectangle selection
+  c          New window                             H L        Start / end of line
+  X          Close window                           / ?        Search forward / backward
+  w          Window tree                            Esc        Exit copy mode
+  W          Choose window
   S          Choose session
-  Backspace  Previous session                       r          Reload tmux configuration
-  < >        Reorder windows                        I          Install tmux plugins
-  C-n        Enable automatic window names          C-s        Save sessions
-  Q          Close all sessions (confirm)           C-r        Restore sessions
-  D          Choose a client to detach              C-l        Clear pane history
-  N          New session                            T          Clock mode
-  .          Rename session                         F          Search commands
-  ,          Rename window                          ?          Tmux keybindings
-                                                    !          Editor keybindings (Helix, Neovim)
+  Backspace  Previous session                       Help & plugins
+  < >        Reorder windows
+  C-n        Enable automatic window names          r          Reload tmux configuration
+  Q          Close all sessions (confirm)           I          Install tmux plugins
+  D          Choose a client to detach              C-s        Save sessions
+  N          New session                            C-r        Restore sessions
+  .          Rename session                         C-l        Clear pane history
+  ,          Rename window                          T          Clock mode
+                                                    F          Search commands
+                                                    ?          Tmux keybindings
+  Tools & projects                                  !          Editor keybindings (Helix, Neovim)
                                                     C-u        Update environment
-  Tools & projects                                  C-t        Choose theme
-                                                    A          Special day art
-  g          Git: lazygit                           Space      Pick and copy text
-  G          GitHub dashboard                       u          Pick a URL from the pane
-  f          Floating shell
-  t          System monitor
-  d          Docker dashboard                       Shell (full setup)
+  g          Git: lazygit                           C-t        Choose theme
+  G          GitHub dashboard                       A          Special day art
+  f          Floating shell                         Space      Pick and copy text
+  t          System monitor                         u          Pick a URL from the pane
+  d          Docker dashboard
   i          System information
-  n          Notes                                  z          Jump to a directory
-  o          Projects and sessions                  C-r        Search shell history
-  $          LLM usage and limits                   C-t        Find files
-  C-f        Open a file:line from the pane         Alt-c      Find directories
-  v          Editor in this folder (split pane)     dotup      Update environment
-  C-v        Choose editor, once or as default      dotcheck   Check environment
-                                                    ta         Attach or create tmux session
-
-  Search & reference
+  n          Notes                                  Shell (full setup)
+  o          Projects and sessions
+  $          LLM usage and limits                   z          Jump to a directory
+  C-f        Open a file:line from the pane         C-r        Search shell history
+  v          Editor in this folder (split pane)     C-t        Find files
+  C-v        Choose editor, once or as default      Alt-c      Find directories
+                                                    dotup      Update environment
+                                                    dotcheck   Check environment
+  Search & reference                                ta         Attach or create tmux session
 
   /          Search pane history
   e          Web search
@@ -76,7 +75,7 @@
   - f        Open a file:line the pane mentions     m          Menu
   - g        Lazygit                                1-4        Toggle CPU/memory/network/processes
   - y        Copy selection to the clipboard        Tab        Cycle boxes
-  - r        Reload files the agent changed         f /        Filter / search processes
+  - r        Reload files changed on disk           f /        Filter / search processes
   - d / - D  Diff of this file / of the repo in     q          Quit
              a split (:q! closes)
   ] f [ f    Next / previous function

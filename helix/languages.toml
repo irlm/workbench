@@ -1,0 +1,24 @@
+# Managed by irlm/workbench (helix/languages.toml); linked to ~/.config/helix/languages.toml.
+# C and C++ are formatted by clang-format with the project's .clang-format
+# (:format, or on save where a project turns it on); clang-tidy's checks come
+# through clangd where the project has a .clang-tidy. QML uses Qt's own
+# language server, which distributions install under different names.
+[language-server.clangd]
+command = "clangd"
+args = ["--clang-tidy", "--background-index", "--header-insertion=never"]
+
+[language-server.qmlls]
+command = "qmlls"
+args = ["-E"]
+
+[[language]]
+name = "cpp"
+formatter = { command = "clang-format", args = ["--assume-filename=file.cpp"] }
+
+[[language]]
+name = "c"
+formatter = { command = "clang-format", args = ["--assume-filename=file.c"] }
+
+[[language]]
+name = "qml"
+language-servers = ["qmlls"]

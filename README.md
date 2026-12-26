@@ -32,7 +32,7 @@ curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh -o /tm
 curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh | bash -s -- --server
 ```
 
-Flags: `--no-herdr` for a tmux-only desktop, `--no-herdr-app` to skip the Herdr desktop app (`--herdr-app` adds it to a server), `--nvim` for Neovim as a second editor, `--router` for the [model-router](https://github.com/irlm/model-router) plugin in Claude Code, `--agent` names the default. Nothing heavy arrives without `--full`.
+Flags: `--no-herdr` for a tmux-only desktop, `--no-herdr-app` to skip the Herdr desktop app (`--herdr-app` adds it to a server), `--nvim` for Neovim as a second editor, `--router` for the [model-router](https://github.com/irlm/model-router) plugin in Claude Code, `--agent` names the default. `--cpp` adds the C++ tools (CMake, Ninja, gdb, clangd), Qt 6 and the [C++ keys](docs/cpp.md); `--qt5` adds Qt 5 beside it. Nothing heavy arrives without `--full`.
 
 ### Windows (PowerShell)
 
@@ -107,6 +107,7 @@ Do not paste the macOS / Linux one-liner into PowerShell: `bash` there is the WS
 - [Features and project layout](docs/features.md)
 - [Herdr TUI](docs/herdr.md)
 - [Herdr app](docs/herdr-app.md)
+- [C++ and Qt](docs/cpp.md)
 - [Customization and diagnostics](docs/customization.md)
 
 ## Related Repo
