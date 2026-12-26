@@ -223,9 +223,11 @@ install_helix_linux() {
     tmp=$(mktemp -d)
     if ! curl -fsSL "$url" | tar xJ -C "$tmp" --strip-components=1; then rm -rf "$tmp"; return 1; fi
     [ -x "$tmp/hx" ] || { echo '    Helix archive had no hx binary' >&2; rm -rf "$tmp"; return 1; }
-    rm -rf "$HOME/.local/share/helix.new"; mv "$tmp" "$HOME/.local/share/helix.new"
-    rm -rf "$HOME/.local/share/helix"; mv "$HOME/.local/share/helix.new" "$HOME/.local/share/helix"
-    mkdir -p "$HOME/.local/bin"
+    # A bare account has no ~/.local/share yet.
+    mkdir -p "$HOME/.local/share" "$HOME/.local/bin" || { rm -rf "$tmp"; return 1; }
+    rm -rf "$HOME/.local/share/helix.new"
+    mv "$tmp" "$HOME/.local/share/helix.new" || { echo '    Could not move Helix into ~/.local/share' >&2; rm -rf "$tmp"; return 1; }
+    rm -rf "$HOME/.local/share/helix"; mv "$HOME/.local/share/helix.new" "$HOME/.local/share/helix" || return 1
     ln -sfn "$HOME/.local/share/helix/hx" "$HOME/.local/bin/hx"
     echo '    hx installed to ~/.local/bin (runtime in ~/.local/share/helix)'
 }
@@ -487,11 +489,25 @@ linux_enable_el_repos() {
 install_linux_base() {
     local pm; pm=$(linux_pm) || { echo '  No known package manager: install curl, git, tmux, python3, w3m, jq, xz and unzip by hand.'; return 0; }
     case "$pm" in
-        apt) sudo apt-get update -qq; linux_install curl git tmux python3 w3m jq xz-utils unzip ;;
-        dnf) linux_enable_el_repos; linux_install curl git tmux python3 w3m jq xz unzip tar bzip2 fontconfig ;;
-        pacman) linux_install curl git tmux python w3m jq xz unzip ;;
-        zypper) linux_install curl git tmux python3 w3m jq xz unzip ;;
+        apt) sudo apt-get update -qq; linux_install git tmux python3 w3m jq xz-utils unzip ;;
+        dnf) linux_enable_el_repos; linux_install git tmux python3 w3m jq xz unzip tar bzip2 fontconfig ;;
+        pacman) linux_install git tmux python w3m jq xz unzip ;;
+        zypper) linux_install git tmux python3 w3m jq xz unzip ;;
     esac
+    # Only when there is none: RHEL images carry curl-minimal, which the curl package conflicts with.
+    command -v curl >/dev/null 2>&1 || linux_install curl
+}
+
+# A tool its GitHub release did not provide (the API's hourly limit for
+# unsigned requests, an asset that was renamed) comes from the distribution
+# where that packages it.
+install_linux_fallbacks() {   # <command:package>...
+    local pair
+    for pair in "$@"; do
+        command -v "${pair%%:*}" >/dev/null 2>&1 && continue
+        echo "  ${pair%%:*}: no release binary; trying the distribution's ${pair#*:} package..."
+        linux_install "${pair#*:}"
+    done
 }
 
 # The C++ toolchain of the cpp scope: compiler, CMake, Ninja, gdb, clangd

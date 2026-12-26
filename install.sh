@@ -404,6 +404,9 @@ elif [ "$OS" = "Linux" ]; then
     install_gh_binary "dandavison/delta" "delta" "${ARCH}.*linux.*musl.*\\.tar\\.gz" ||
         install_gh_binary "dandavison/delta" "delta" "${ARCH}.*linux.*gnu.*\\.tar\\.gz" || true
     install_gh_binary "Wilfred/difftastic" "difft" "${ARCH}.*linux-gnu\\.tar\\.gz" || true
+    case "$(linux_pm || true)" in apt|dnf) FD_PACKAGE=fd-find ;; *) FD_PACKAGE=fd ;; esac
+    install_linux_fallbacks fzf:fzf rg:ripgrep "fd:$FD_PACKAGE" bat:bat btop:btop
+    if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"; fi
 
     # zoxide (official install script)
     command -v zoxide &>/dev/null || curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
