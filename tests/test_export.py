@@ -95,7 +95,8 @@ class ExportedTreeTests(unittest.TestCase):
 
     def test_the_tree_is_clean(self):
         found = list(checker.findings(self.out, checker.patterns(ROOT / 'export/deny.txt'),
-                                      checker.patterns(ROOT / 'export/allow.txt', split_reason=True)))
+                                      checker.patterns(ROOT / 'export/allow.txt', split_reason=True),
+                                      checker.exempt_paths(ROOT / 'export/allow.txt')))
         self.assertEqual(found, [], '\n'.join(f'{f[0]}:{f[1]}: {f[2]}: {f[3]}' for f in found[:40]))
 
     def test_the_same_commit_gives_the_same_tree(self):

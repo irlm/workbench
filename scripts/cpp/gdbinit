@@ -1,0 +1,8 @@
+# gdb settings for the debug pane (scripts/cpp/debug.sh passes this with -x
+# and names the printers file with -ex, so no path is fixed here).
+set print pretty on
+set print object on
+set print static-members off
+set confirm off
+set pagination off
+set breakpoint pending on

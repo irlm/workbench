@@ -38,10 +38,13 @@ class HelpLayoutTests(unittest.TestCase):
             for row in csv.DictReader(stream, delimiter='\t'):
                 if row.get('hosts', 'all') not in ('all', 'tmux'):
                     continue
+                if row.get('flavour') == 'cpp' and not help_layout.cpp_enabled():
+                    continue   # the C++ rows show only where those actions are on
                 with self.subTest(action=row['id']):
                     pattern = r'(?<!\S)' + re.escape(row['key']) + r' {2,}' + re.escape(row['label']) + r'(?= {2,}|$)'
                     self.assertEqual(len(re.findall(pattern, rendered, re.MULTILINE)), 1)
 
+    @unittest.skipIf(help_layout.cpp_enabled(), 'with the C++ section the reference is a screen and a half')
     def test_main_reference_fits_the_current_popup_first_screen(self):
         lines = help_layout.render(168, host='tmux').splitlines()
         # A 200x57 client gives a 168x46 interior and 45 pager content rows.

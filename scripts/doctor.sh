@@ -103,6 +103,42 @@ if command -v clangd >/dev/null 2>&1 && [ -f "$TMUX_CONFIG_DIR/clangd/config.yam
         fail "clangd config not linked from $TMUX_CONFIG_DIR/clangd — run update.sh."
     fi
 fi
+# The C++ actions: what each key needs, and the Qt the project tools look for.
+if [ "$profile" != server ] && wb_cpp_enabled; then
+    for _tool in gdb clang-format clang-tidy ctest; do
+        command -v "$_tool" >/dev/null 2>&1 || warn "$_tool missing — its C++ key or editor feature will say so (install.sh --cpp installs it)."
+    done
+    # shellcheck source=scripts/cpp/lib.sh
+    source "$SCRIPT_DIR/cpp/lib.sh"
+    _qt=""
+    for _major in 6 5; do
+        if _version=$(cpp_qt_query "$_major" QT_VERSION); then _qt="$_qt Qt $_version"; fi
+    done
+    if [ -n "$_qt" ]; then printf '  C++:%s found for CMake.\n' "$_qt"; else warn 'No Qt found through qmake or qtpaths; a Qt from the Qt installer is named per project (C-a C-p, then C-e).'; fi
+    command -v qmlls >/dev/null 2>&1 || warn 'qmlls missing — QML files open without their language server.'
+    _languages="${HELIX_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/helix}/languages.toml"
+    [ -L "$_languages" ] && [ "$(readlink "$_languages")" = "$TMUX_CONFIG_DIR/helix/languages.toml" ] || fail "Helix languages.toml not linked from $TMUX_CONFIG_DIR/helix — run update.sh."
+    unset _tool _qt _major _version _languages
+fi
+# cpp:begin
+#cpp: # This flavour carries none of the tooling it was exported without. The check fails when the checkout follows
+#cpp: # another branch, when a copy of another branch was left beside it, or when a
+#cpp: # program or folder from scripts/forbidden-tools.txt is on this machine.
+#cpp: _branch=$(git -C "$TMUX_CONFIG_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null) || _branch=""
+#cpp: [ -z "$_branch" ] || [ "$_branch" = cpp ] || fail "The checkout follows the branch '$_branch', not cpp — reinstall from the cpp branch."
+#cpp: for _copy in "$TMUX_CONFIG_DIR".backup.*; do
+#cpp:     [ -e "$_copy" ] && fail "A saved copy of an earlier checkout is still on disk: $_copy — delete it."
+#cpp: done
+#cpp: _found=0
+#cpp: while IFS=: read -r _kind _name; do
+#cpp:     case "$_kind" in
+#cpp:         tool) if command -v "$_name" >/dev/null 2>&1; then fail "Not allowed here: $(command -v "$_name")"; _found=1; fi ;;
+#cpp:         dir) if [ -e "$HOME/$_name" ]; then fail "Not allowed here: $HOME/$_name"; _found=1; fi ;;
+#cpp:     esac
+#cpp: done < "$SCRIPT_DIR/forbidden-tools.txt"
+#cpp: [ "$_found" = 1 ] || echo '  Clean: none of the listed tools or their folders is on this machine.'
+#cpp: unset _branch _copy _found _kind _name
+# cpp:end
 if command -v infocmp >/dev/null 2>&1 && ! infocmp tmux-256color >/dev/null 2>&1; then
     fail 'tmux-256color terminfo is missing — install your tmux/terminfo package.'
 fi

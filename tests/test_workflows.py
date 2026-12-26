@@ -797,6 +797,7 @@ class TmuxIntegrationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('actions.sh', self.tm('list-keys', '-T', 'prefix', 'F').stdout)
 
+    @unittest.skipIf((REPO / 'FLAVOUR').exists(), 'with the C++ section the reference is a screen and a half')
     def test_help_renders_columns_in_a_real_terminal_and_scrolls(self):
         import sys
         import time

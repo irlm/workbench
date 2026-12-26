@@ -163,6 +163,7 @@ tool_in_scope() {
         all) return 0 ;;
         desktop) [ "$profile" != server ] ;;
         nvim) [ "$profile" != server ] && { [ "${WANT_NVIM:-0}" = 1 ] || [ -f "${NVIM_CONFIG_DIR:-$HOME/.config/nvim}/init.lua" ]; } ;;
+        cpp) [ "$profile" != server ] && [ "${WANT_CPP:-0}" = 1 ] ;;
         *) return 1 ;;
     esac
 }
@@ -240,6 +241,16 @@ install_helix_config() {
         printf 'Previous Helix config saved beside it as a .backup file\n'
     fi
     ln -sfn "$source" "$dest"
+    # The C++ and QML language settings, where the C++ actions are on.
+    local languages="${source%/*}/languages.toml" root="${source%/*/*}" target="${dest%/*}/languages.toml"
+    [ -f "$languages" ] || return 0
+    if [ "$(cat "$root/FLAVOUR" 2>/dev/null)" = cpp ] || grep -qx 'cpp=on' "${TMUX_THEME_DIR:-$HOME/.config/tmux-user}/options.env" 2>/dev/null; then
+        if [ -f "$target" ] && [ ! -L "$target" ]; then
+            mv -- "$target" "$target.backup.$(date +%Y%m%d-%H%M%S)"
+            printf 'Previous Helix languages.toml saved beside it as a .backup file\n'
+        fi
+        ln -sfn "$languages" "$target"
+    fi
 }
 
 # Link this repo's clangd user config (the C++ standard for folders without a
@@ -407,4 +418,159 @@ configure_terminal_font() {
     else
         echo "Set your terminal's font to 'JetBrainsMono Nerd Font' (iTerm2, kitty and WezTerm each in their own settings)."
     fi
+}
+
+# ─── Linux packages ──────────────────────────────────────
+# The package manager of this Linux: apt, dnf, pacman, zypper, or nothing.
+linux_pm() {
+    local pm
+    for pm in apt-get dnf pacman zypper; do
+        command -v "$pm" >/dev/null 2>&1 && { printf '%s\n' "${pm%-get}"; return 0; }
+    done
+    return 1
+}
+
+# root, sudo, or nothing: without either, packages are reported, not installed.
+linux_sudo() {
+    if [ "$(id -u)" = 0 ]; then return 0; fi
+    command -v sudo >/dev/null 2>&1 || return 1
+    printf 'sudo\n'
+}
+
+# Install packages one at a time, so a name this distribution does not have
+# costs that package only. The ones that could not be installed are added to
+# WB_PACKAGES_MISSING and named; the status is 0 either way.
+WB_PACKAGES_MISSING=""
+linux_install() {   # <package>...
+    local pm sudo package
+    pm=$(linux_pm) || { printf '  No known package manager: install by hand: %s\n' "$*"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $*"; return 0; }
+    sudo=$(linux_sudo) || { printf '  No root and no sudo: ask for these packages: %s\n' "$*"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $*"; return 0; }
+    for package in "$@"; do
+        case "$pm" in
+            apt) $sudo apt-get install -y -qq "$package" >/dev/null 2>&1 ;;
+            dnf) $sudo dnf install -y -q "$package" >/dev/null 2>&1 ;;
+            pacman) $sudo pacman -S --noconfirm --needed "$package" >/dev/null 2>&1 ;;
+            zypper) $sudo zypper --non-interactive install "$package" >/dev/null 2>&1 ;;
+        esac || { printf '  Not installed: %s (no such package here, or its repository is off)\n' "$package"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $package"; }
+    done
+    return 0
+}
+
+# RHEL and its rebuilds keep part of what is needed outside the base
+# repositories: CRB (ninja-build, development headers) and EPEL. Both are
+# turned on where that is possible without a subscription-only repository;
+# where it is not, the packages that needed them are reported as missing.
+linux_enable_el_repos() {
+    local sudo version
+    [ -r /etc/os-release ] || return 0
+    # shellcheck disable=SC1091
+    version=$(. /etc/os-release; case " $ID ${ID_LIKE:-} " in *" fedora "*) [ "$ID" = fedora ] && exit 0 ;; esac
+        case " $ID ${ID_LIKE:-} " in *" rhel "*) printf '%s\n' "${VERSION_ID%%.*}" ;; esac)
+    [ -n "$version" ] || return 0
+    sudo=$(linux_sudo) || return 0
+    echo "  RHEL $version family: enabling CRB and EPEL where available..."
+    if ! rpm -q epel-release >/dev/null 2>&1; then
+        $sudo dnf install -y -q epel-release >/dev/null 2>&1 ||
+            $sudo dnf install -y -q "https://dl.fedoraproject.org/pub/epel/epel-release-latest-$version.noarch.rpm" >/dev/null 2>&1 ||
+            echo '    EPEL could not be enabled; some tools will come as release binaries or be reported missing.'
+    fi
+    $sudo dnf config-manager --set-enabled crb >/dev/null 2>&1 ||
+        $sudo dnf config-manager --set-enabled powertools >/dev/null 2>&1 ||
+        $sudo subscription-manager repos --enable "codeready-builder-for-rhel-$version-$(uname -m)-rpms" >/dev/null 2>&1 ||
+        echo '    CRB could not be enabled (it needs dnf-plugins-core, or a registered system); ninja-build may be reported missing.'
+    return 0
+}
+
+# What the desktop install needs from the distribution; the rest comes as
+# release binaries (install.sh).
+install_linux_base() {
+    local pm; pm=$(linux_pm) || { echo '  No known package manager: install curl, git, tmux, python3, w3m, jq, xz and unzip by hand.'; return 0; }
+    case "$pm" in
+        apt) sudo apt-get update -qq; linux_install curl git tmux python3 w3m jq xz-utils unzip ;;
+        dnf) linux_enable_el_repos; linux_install curl git tmux python3 w3m jq xz unzip tar bzip2 fontconfig ;;
+        pacman) linux_install curl git tmux python w3m jq xz unzip ;;
+        zypper) linux_install curl git tmux python3 w3m jq xz unzip ;;
+    esac
+}
+
+# The C++ toolchain of the cpp scope: compiler, CMake, Ninja, gdb, clangd
+# with clang-format and clang-tidy, ccache.
+install_cpp_tools() {
+    echo "Installing the C++ tools (cmake, ninja, gdb, clangd, clang-format, clang-tidy, ccache)..."
+    if [ "$(uname -s)" = Darwin ]; then
+        local formula
+        for formula in cmake ninja ccache llvm clang-format; do brew list "$formula" >/dev/null 2>&1 || brew install "$formula" || true; done
+        echo '  gdb is not set up on macOS (it needs a signed binary); lldb is there, the debug key needs gdb.'
+        return 0
+    fi
+    case "$(linux_pm || true)" in
+        apt) linux_install g++ make cmake ninja-build gdb clangd clang-format clang-tidy ccache ;;
+        dnf) linux_install gcc-c++ make cmake ninja-build gdb clang-tools-extra ccache ;;
+        pacman) linux_install gcc make cmake ninja gdb clang ccache ;;
+        zypper) linux_install gcc-c++ make cmake ninja gdb clang-tools ccache ;;
+        *) linux_install cmake ninja gdb clangd ccache ;;
+    esac
+}
+
+# Is a Qt of this major installed for CMake to find? Distribution packages
+# and the Qt installer's default folders are looked at.
+qt_present() {   # <5|6>
+    local major=$1 tool
+    for tool in "qmake$major" "qmake-qt$major" "qtpaths$major" "qtpaths-qt$major" "/usr/lib64/qt$major/bin/qmake" "/usr/lib/qt$major/bin/qmake"; do
+        command -v "$tool" >/dev/null 2>&1 && return 0
+    done
+    ls -d "$HOME/Qt/$major".*/*/lib/cmake/Qt"$major" /opt/Qt/"$major".*/*/lib/cmake/Qt"$major" >/dev/null 2>&1
+}
+
+# Qt from the distribution, when none of that major is there: the base and
+# QML development files, Designer and the tools, the documentation. A Qt
+# that is already installed is used as it is.
+install_qt() {   # <5|6>
+    local major=$1
+    if qt_present "$major"; then echo "Qt $major: already installed, left as it is"; return 0; fi
+    echo "Installing Qt $major (development files, tools, documentation)..."
+    if [ "$(uname -s)" = Darwin ]; then
+        if [ "$major" = 6 ]; then brew install qt || true; else brew install qt@5 || true; fi
+        return 0
+    fi
+    case "$(linux_pm || true):$major" in
+        dnf:6) linux_install qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel qt6-designer qt6-linguist qt6-doc ;;
+        dnf:5) linux_install qt5-qtbase-devel qt5-qtdeclarative-devel qt5-qttools-devel qt5-designer qt5-linguist qt5-qtbase-doc ;;
+        apt:6) linux_install qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-tools-dev-tools designer-qt6 qt6-declarative-dev-tools qt6-documentation-tools qt6-base-doc-html ;;
+        apt:5) linux_install qtbase5-dev qtdeclarative5-dev qttools5-dev qttools5-dev-tools qtbase5-doc-html ;;
+        pacman:6) linux_install qt6-base qt6-declarative qt6-tools qt6-doc ;;
+        pacman:5) linux_install qt5-base qt5-declarative qt5-tools qt5-doc ;;
+        zypper:6) linux_install qt6-base-devel qt6-declarative-devel qt6-tools-devel qt6-tools qt6-base-docs-html ;;
+        zypper:5) linux_install libqt5-qtbase-devel libqt5-qtdeclarative-devel libqt5-qttools-devel libqt5-qttools ;;
+        *) echo "  No package list for Qt $major on this system: install it by hand."; return 0 ;;
+    esac
+    qt_present "$major" || echo "  Qt $major is still not found: this distribution may not package it (see the packages reported above)."
+}
+
+# Helix starts the QML language server as "qmlls"; distributions install it
+# as qmlls6, qmlls-qt6 or inside Qt's own bin folder. A link in ~/.local/bin
+# gives it the one name.
+link_qmlls() {
+    command -v qmlls >/dev/null 2>&1 && return 0
+    local candidate
+    for candidate in qmlls6 qmlls-qt6 /usr/lib64/qt6/bin/qmlls /usr/lib/qt6/bin/qmlls /usr/lib64/qt6/libexec/qmlls /usr/lib/qt6/libexec/qmlls; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            mkdir -p "$HOME/.local/bin" && ln -sfn "$(command -v "$candidate")" "$HOME/.local/bin/qmlls"
+            echo "  qmlls: linked from $(command -v "$candidate")"; return 0
+        fi
+    done
+    echo '  qmlls (the QML language server) was not found; QML files open without it.'
+}
+
+# Everything install.sh --cpp adds: the toolchain, Qt 6 (and Qt 5 when asked),
+# the switch that turns the C++ keys on, and the editor's language settings.
+install_cpp_workbench() {   # <assets> <want qt5: 0|1>
+    install_cpp_tools
+    install_qt 6
+    [ "${2:-0}" != 1 ] || install_qt 5
+    link_qmlls
+    mkdir -p "$HOME/.config/tmux-user"
+    grep -qx 'cpp=on' "$HOME/.config/tmux-user/options.env" 2>/dev/null || printf 'cpp=on\n' >> "$HOME/.config/tmux-user/options.env"
+    install_helix_config "$HOME/.config/tmux/helix/config.toml"
+    [ -z "$WB_PACKAGES_MISSING" ] || printf 'Packages that could not be installed:%s\n' "$WB_PACKAGES_MISSING"
 }

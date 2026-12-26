@@ -168,21 +168,23 @@ wb_server_install() {
 }
 
 # tools.tsv scopes: all (every profile), desktop (not servers), nvim (only
-# when the optional Neovim config is checked out on a desktop).
+# when the optional Neovim config is checked out on a desktop), cpp (only
+# where the C++ actions are on, never on servers).
 tool_scope_filter() {
-    local profile=${1:-desktop} nvim=0
+    local profile=${1:-desktop} nvim=0 cpp=0
     [ "$profile" = server ] || [ ! -f "${NVIM_CONFIG_DIR:-$HOME/.config/nvim}/init.lua" ] || nvim=1
-    printf -- '-v profile=%s -v nvim=%s' "$profile" "$nvim"
+    [ "$profile" = server ] || ! wb_cpp_enabled || cpp=1
+    printf -- '-v profile=%s -v nvim=%s -v cpp=%s' "$profile" "$nvim" "$cpp"
 }
 
 managed_tools() {
     # shellcheck disable=SC2046
-    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim")) {print $1}' "$TMUX_CONFIG_DIR/tools.tsv"
+    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim") || (cpp && $4 == "cpp")) {print $1}' "$TMUX_CONFIG_DIR/tools.tsv"
 }
 
 brew_tools() {
     # shellcheck disable=SC2046
-    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && $2 != "-" && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim")) {print $2}' "$TMUX_CONFIG_DIR/tools.tsv"
+    awk -F '\t' $(tool_scope_filter "$1") 'NR > 1 && $2 != "-" && ($4 == "all" || (profile != "server" && $4 == "desktop") || (nvim && $4 == "nvim") || (cpp && $4 == "cpp")) {print $2}' "$TMUX_CONFIG_DIR/tools.tsv"
 }
 
 # ai:begin

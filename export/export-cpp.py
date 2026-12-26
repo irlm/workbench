@@ -3,7 +3,7 @@
 
     export/export-cpp.py <out-dir>
 
-Tracked files are copied, then: the paths in cpp.exclude are left out,
+Files git tracks are copied (untracked ones never), then: the paths in cpp.exclude are left out,
 registry rows of flavour "ai" are dropped, passages between ai:begin and
 ai:end marker lines are removed (cpp:begin/cpp:end passages are kept and
 uncommented), the Herdr hosts leave the hosts columns, themes.json loses its
@@ -120,12 +120,15 @@ def export(out):
         raise SystemExit(f'{out} is not empty')
     out.mkdir(parents=True, exist_ok=True)
     patterns = read_list('cpp.exclude')
-    tracked = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    # Only what git tracks: a stray local file must never reach a published branch.
+    tracked = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-z', '--cached'],
                              check=True, capture_output=True).stdout.decode().split('\0')
     for rel in sorted(p for p in tracked if p):
         source = ROOT / rel
         if excluded(rel, patterns) or not source.is_file():
             continue
+        if source.is_symlink() and ROOT not in source.resolve().parents:
+            raise SystemExit(f'{rel}: a link that leaves the repository is not exported')
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         data = source.read_bytes()

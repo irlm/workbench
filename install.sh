@@ -25,6 +25,11 @@ set -euo pipefail
 
 MODE="default"
 WANT_NVIM=0
+# The C++ and Qt tools and keys: on request here, always in the cpp flavour.
+WANT_CPP=0; WANT_QT5=0
+# cpp:begin
+#cpp: WANT_CPP=1
+# cpp:end
 # ai:begin
 WANT_HERDR=""
 WANT_HERDR_APP=""
@@ -42,6 +47,8 @@ for arg in "$@"; do
         --agent|-a)  MODE="default" ;;  # the default, named
         # ai:end
         --server|-s) MODE="server" ;;
+        --cpp)       WANT_CPP=1 ;;     # the C++ toolchain, Qt 6 and the C++ keys
+        --qt5)       WANT_CPP=1; WANT_QT5=1 ;;   # Qt 5 beside Qt 6
         # ai:begin
         --herdr)     WANT_HERDR=1 ;;   # install Herdr even on a server
         --no-herdr)  WANT_HERDR=0 ;;   # desktop without Herdr (tmux only)
@@ -59,7 +66,7 @@ if [ -z "$WANT_HERDR" ]; then [ "$MODE" = server ] && WANT_HERDR=0 || WANT_HERDR
 if [ -z "$WANT_HERDR_APP" ]; then if [ "$MODE" = server ] && ! command -v herdr-app >/dev/null 2>&1; then WANT_HERDR_APP=0; else WANT_HERDR_APP=1; fi; fi
 export TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER"
 # ai:end
-export WANT_NVIM
+export WANT_NVIM WANT_CPP
 
 # ─── Helper: bootstrap curl ──────────────────────────────
 ensure_curl() {
@@ -297,6 +304,7 @@ fi
 echo "    --full    multi-distro setup with shell config, nerd font, dev toolchain"
 # ai:end
 echo "    --server  lightweight server install (tmux, hx, fzf, bat, btop)"
+echo "    --cpp     the C++ tools (cmake, ninja, gdb, clangd), Qt 6 and the C++ keys; --qt5 adds Qt 5"
 # ai:begin
 echo "    --no-herdr  tmux only; by default Herdr is installed and configured too"
 echo "    --no-herdr-app  skip the Herdr desktop app; by default it is installed and configured too"
@@ -309,12 +317,13 @@ echo ""
 OS="$(uname -s)"
 echo "OS: $OS"
 
-# Ensure curl and git are available (fresh Ubuntu may not have them)
-if [ "$OS" = "Linux" ] && command -v apt-get &>/dev/null; then
+# Ensure curl and git are available (a fresh image may not have them)
+if [ "$OS" = "Linux" ]; then
     for dep in curl git; do
         if ! command -v "$dep" &>/dev/null; then
             echo "Installing $dep..."
-            sudo apt-get update -qq && sudo apt-get install -y -qq "$dep"
+            if command -v apt-get &>/dev/null; then sudo apt-get update -qq; fi
+            linux_install "$dep"
         fi
     done
 fi
@@ -342,11 +351,11 @@ if [ "$OS" = "Darwin" ]; then
     fi
     install_brew_tools desktop "$INSTALL_ASSETS"
 elif [ "$OS" = "Linux" ]; then
-    sudo apt-get update
-    # unzip: the oh-my-posh installer needs it; curl and git: a bare image.
-    sudo apt-get install -y curl git tmux python3 w3m jq xz-utils unzip
+    # From the distribution (apt, dnf, pacman or zypper; on RHEL with CRB and
+    # EPEL): unzip for the oh-my-posh installer, curl and git for a bare image.
+    install_linux_base
     # Neovim compiles its treesitter parsers here.
-    [ "$WANT_NVIM" != 1 ] || sudo apt-get install -y build-essential
+    [ "$WANT_NVIM" != 1 ] || ! command -v apt-get &>/dev/null || sudo apt-get install -y build-essential
     install_helix_linux || true
     # neovim via appimage (apt version is too old for LazyVim, needs 0.10+)
     install_nvim=false
@@ -462,6 +471,9 @@ install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR" || echo "  Herdr setup i
 install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP" || echo "  Herdr app setup incomplete; rerun: bash install.sh"
 [ "$WANT_ROUTER" != 1 ] || install_model_router
 # ai:end
+
+# ─── C++ and Qt ──────────────────────────────────────────
+[ "$WANT_CPP" != 1 ] || install_cpp_workbench "$INSTALL_ASSETS" "$WANT_QT5"
 
 # ─── Create data dirs ─────────────────────────────────────
 mkdir -p "$HOME/.local/share/tmux"

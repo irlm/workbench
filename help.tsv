@@ -88,3 +88,5 @@ Windows & sessions	q	Minimise the window; everything keeps running	herdr-app	all
 Help & plugins	:	The app's command palette	herdr-app	all
 Help & plugins	r	Reload the workbench files in the app	herdr-app	all
 Agents	C-g	Worktree for a task: the app's dialog	herdr-app	all
+Helix (no prefix)	- b	Breakpoint at this line in the gdb pane	all	cpp
+Helix (no prefix)	- u	Open this .ui file in Qt Designer	all	cpp

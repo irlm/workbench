@@ -4,3 +4,4 @@
 ssh-agent	OpenSSH's key agent
 SSH_AUTH_SOCK.*agent	OpenSSH's key agent
 User-Agent	the HTTP header
+path:scripts/forbidden-tools.txt	the list the health check searches the machine for

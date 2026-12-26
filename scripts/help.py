@@ -38,6 +38,7 @@ ACTION_GROUPS = {
     **dict.fromkeys(('new-session', 'rename-session', 'rename-window'), 'Windows & sessions'),
     'ssh': 'Remote', 'ssh-split': 'Remote',
     **dict.fromkeys(REVIEWS, REVIEW),
+    **dict.fromkeys(('cpp-build', 'cpp-configure', 'cpp-errors', 'cpp-run', 'cpp-tests', 'cpp-debug', 'cpp-qtdocs'), CPP),
 }
 
 

@@ -24,10 +24,12 @@ row_available() {
     done
 }
 list_actions() {
-    local key id label tool hosts flavour state
-    while IFS=$'\t' read -r key id label tool hosts _ _ flavour; do
+    local line key id label tool hosts flavour state
+    while IFS= read -r line; do
+        # read folds empty tab fields together, so the last column is cut from the line itself.
+        line=${line%$'\r'}; flavour=${line##*$'\t'}   # a CRLF checkout must not hide every row
+        IFS=$'\t' read -r key id label tool hosts _ <<< "$line"
         [ "$key" != key ] || continue
-        hosts=${hosts%$'\r'}; flavour=${flavour%$'\r'}   # a CRLF checkout must not hide every row
         wb_host_match "$hosts" || continue
         wb_flavour_match "$flavour" || continue
         state=ready; row_available "$tool" || state="missing $tool"
@@ -70,6 +72,7 @@ run_action() {
         reload-agents) "$SCRIPT_DIR/reload-agents.sh"; rc=$?; pause_close; return "$rc" ;;
         # ai:end
         review) "$SCRIPT_DIR/review.sh" ;;
+        cpp-*) "$SCRIPT_DIR/cpp/${id#cpp-}.sh" ;;
         worktree) "$SCRIPT_DIR/worktree.sh" ;;
         # ai:begin
         llm)
@@ -221,8 +224,9 @@ sys.exit(0 if any(m.get("name") == sys.argv[1] for m in json.load(sys.stdin).get
 }
 case "${1:-palette}" in
     bind)
-        while IFS=$'\t' read -r key id _ _ hosts _ _ flavour; do
-            hosts=${hosts%$'\r'}; flavour=${flavour%$'\r'}
+        while IFS= read -r line; do
+            line=${line%$'\r'}; flavour=${line##*$'\t'}   # the last column; read folds empty fields together
+            IFS=$'\t' read -r key id _ _ hosts _ <<< "$line"
             # Only rows for tmux are bound here: hosts is a list of host names, or all.
             [ "$key" != key ] || continue
             wb_flavour_match "$flavour" || continue
@@ -258,6 +262,8 @@ case "${1:-palette}" in
         case "$id" in
             ssh) tmux new-window -n ssh -c "$cwd" "$command" ;;
             ssh-split|editor) tmux split-window -h -c "$cwd" "$command" ;;
+            # The build has no picker: it starts in the work pane at once.
+            cpp-build) TMUX_SOURCE_PANE="$pane" "$SCRIPT_DIR/cpp/build.sh" "$cwd" ;;
             *) size=$(tmux_option @popup_size 85%)
                case "$size" in *[!0-9%]*|'') size=85% ;; esac
                width=$size; height=$size

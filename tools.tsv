@@ -22,3 +22,7 @@ lazydocker	lazydocker	lazydocker	desktop	all
 gh	gh	gh	desktop	main
 oh-my-posh	oh-my-posh	oh-my-posh	desktop	all
 tree-sitter	tree-sitter-cli	tree-sitter	nvim	main
+cmake	cmake	cmake	cpp	all
+ninja	ninja	ninja	cpp	all
+ccache	ccache	ccache	cpp	all
+clangd	-	-	cpp	all
