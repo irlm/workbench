@@ -25,7 +25,7 @@ configure() {
         command+=(--preset "$name")
     else
         command+=(-S "$root" -B "$build" -G Ninja "-DCMAKE_BUILD_TYPE=$name")
-        if command -v ccache >/dev/null 2>&1 && ! cpp_state_lines "$state/args" | grep -q COMPILER_LAUNCHER; then
+        if command -v ccache >/dev/null 2>&1 && ! grep -q COMPILER_LAUNCHER < <(cpp_state_lines "$state/args"); then
             command+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
         fi
         if [ -n "$qt" ]; then
