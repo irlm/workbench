@@ -1,0 +1,19 @@
+name: Checks
+on:
+  push:
+    branches: [cpp]
+jobs:
+  unix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install check tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tmux shellcheck zsh
+      - name: Shell syntax and static analysis
+        run: |
+          for file in install.sh update.sh scripts/*.sh scripts/cpp/*.sh shell/full.bash shell/theme-env.sh; do [ ! -f "$file" ] || bash -n "$file"; done
+          shellcheck -S warning -x install.sh update.sh scripts/*.sh shell/theme-env.sh
+      - name: Regression and isolated tmux tests
+        run: python3 -m unittest discover -s tests -v

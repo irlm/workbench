@@ -13,9 +13,12 @@ import unittest
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
+# ai:begin
 # These tests describe the tmux side. Running them from a Herdr pane must not
 # make the scripts believe they were started by Herdr.
 os.environ.pop('HERDR_ENV', None)
+os.environ.pop('HC_TERMINAL_ID', None)
+# ai:end
 BASH = '/bin/bash'
 
 
@@ -37,8 +40,10 @@ class WorkflowTests(unittest.TestCase):
                         TMUX_CONFIG_DIR=str(REPO), TMUX_DATA_DIR=str(self.root / 'data'),
                         TMUX_CACHE_DIR=str(self.root / 'cache'), TMUX=str(self.root / 'socket') + ',1,0',
                         TMUX_LOCAL_CONF=str(self.root / 'local.conf'), TMUX_THEME_DIR=str(self.root / 'theme'),
-                        HELIX_CONFIG_HOME=str(self.root / 'helix'), CLANGD_CONFIG_HOME=str(self.root / 'clangd'),
-                        HERDR_APP_HOME=str(self.root / 'herdr-app'))   # the theme apply must not reach the live app
+                        HELIX_CONFIG_HOME=str(self.root / 'helix'), CLANGD_CONFIG_HOME=str(self.root / 'clangd'))
+        # ai:begin
+        self.env['HERDR_APP_HOME'] = str(self.root / 'herdr-app')   # the theme apply must not reach the live app
+        # ai:end
 
     def executable(self, name, body):
         path = self.bin / name
@@ -135,6 +140,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'data/nvim-args').read_text().splitlines(), [str(note)])
 
+    # ai:begin
     def test_last_prompted_agent_under_tmux(self):
         (self.root / 'data').mkdir(exist_ok=True)
         self.executable('tmux', '''printf "%s\\n" "$*" >> "$TMUX_DATA_DIR/tmux-calls"
@@ -148,12 +154,14 @@ esac''')
         back = self.run_script('scripts/agents.sh', '--last')
         self.assertEqual(back.returncode, 0, back.stderr)
         self.assertIn('select-pane -t %3', (self.root / 'data/tmux-calls').read_text())
+    # ai:end
 
     def clone(self, dest, fail=False):
         self.env['CLONE_FAIL'] = '1' if fail else '0'
         self.executable('git', '''if [ "$1" = clone ]; then
     [ "$CLONE_FAIL" = 0 ] || exit 1
-    mkdir -p "$3/.git"; printf 'new config' > "$3/managed"; exit 0
+    for dest; do :; done   # the last argument, whatever options come before it
+    mkdir -p "$dest/.git"; printf 'new config' > "$dest/managed"; exit 0
 fi
 exit 1''')
         return subprocess.run([BASH, '-c', 'source "$1"; clone_config tmux "$2"', 'test',
@@ -243,6 +251,7 @@ case "$1" in list-sessions) exit 0 ;; has-session) exit 1 ;; new-session) printf
         self.assertEqual((self.root / 'data/recent-projects').read_text().splitlines(),
                          [str(paths[1]), str(paths[0])])
 
+    # ai:begin
     def test_ai_error_is_visible_and_literal_query_reaches_provider(self):
         calls = self.root / 'question'; self.env['TEST_QUESTION'] = str(calls)
         self.env['TMUX_AI_COMMAND'] = str(self.executable('provider',
@@ -254,13 +263,16 @@ case "$1" in list-sessions) exit 0 ;; has-session) exit 1 ;; new-session) printf
         self.assertIn('Press any key', result.stdout)
         self.assertEqual(calls.read_text(), query)
         self.assertFalse((REPO / 'NEVER').exists())
+    # ai:end
 
+    # ai:begin
     def test_ai_success_is_paged(self):
         self.env['TMUX_AI_COMMAND'] = str(self.executable('provider', 'printf "long answer\\n"'))
         self.executable('less', 'cat "${@: -1}"')
         result = self.run_script('scripts/ai-ask.sh', 'question')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('long answer', result.stdout)
+    # ai:end
 
     def test_search_scope_and_html_results(self):
         search = module('websearch_fetch')
@@ -369,6 +381,7 @@ case "$1" in list-sessions) exit 0 ;; has-session) exit 1 ;; new-session) printf
         self.assertIn('july-4\tHappy 4th of July!', listing.read_text())
         self.assertFalse((self.root / 'data/special-days').exists())
 
+    # ai:begin
     def test_llm_popup_falls_back_to_a_plain_report_a_key_closes(self):
         # Windows Python has curses only with the windows-curses package, and
         # status 3 means curses could not draw: then the plain report, closed
@@ -400,6 +413,7 @@ esac''')
                 ran = calls.read_text().splitlines()
                 self.assertEqual(any(line.endswith('llm_usage.py') for line in ran), card, ran)
                 self.assertEqual(any(line.endswith('--plain') for line in ran), bool(expected), ran)
+    # ai:end
 
     def test_canceling_special_day_picker_is_quiet(self):
         self.executable('fzf', 'cat >/dev/null; exit 130')
@@ -530,6 +544,7 @@ esac''')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(calls.exists())
 
+    # ai:begin
     def test_updater_reports_plugin_failure_and_quick_updates_neovim(self):
         installed = self.root / 'installed'; installed.mkdir()
         nvim = self.root / 'nvim'; (nvim / '.git').mkdir(parents=True); (nvim / 'init.lua').write_text('')
@@ -558,6 +573,7 @@ exit 0''')
         self.assertNotIn('All up to date', result.stdout)
         self.assertTrue((self.root / 'nvim-called').exists())
         self.assertIn('simulated failure', (self.root / 'data/update-logs/tmux-install_plugins.log').read_text())
+    # ai:end
 
     def updater_git_fixture(self):
         real_git = shutil.which('git')
@@ -610,6 +626,7 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.executable('infocmp', 'exit 0')
         return installed['nvim'], git
 
+    # ai:begin
     def test_updater_backs_up_generated_nvim_lock_before_pull(self):
         nvim, git = self.updater_git_fixture()
         generated = '{"plugin": "generated local"}\n'
@@ -626,7 +643,9 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(git(nvim, 'stash', 'list').count('dotup: generated Neovim lock'), 1)
         self.assertEqual(git(nvim, 'show', 'stash@{0}:lazy-lock.json'), '{"plugin": "generated again"}\n')
+    # ai:end
 
+    # ai:begin
     def test_updater_preserves_staged_and_working_nvim_lock_versions(self):
         nvim, git = self.updater_git_fixture()
         staged = '{"plugin": "staged local"}\n'
@@ -639,6 +658,7 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.assertEqual(git(nvim, 'show', 'stash@{0}:lazy-lock.json'), working)
         self.assertEqual(git(nvim, 'show', 'stash@{0}^2:lazy-lock.json'), staged)
         self.assertEqual((nvim / 'lazy-lock.json').read_text(), '{"plugin": "new upstream"}\n')
+    # ai:end
 
     def test_updater_keeps_custom_nvim_edits_under_normal_git_protection(self):
         nvim, git = self.updater_git_fixture()
@@ -651,6 +671,7 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.assertEqual(git(nvim, 'stash', 'list'), '')
         self.assertFalse((self.root / 'nvim-called').exists())
 
+    # ai:begin
     def test_updater_stops_nvim_changes_if_lock_backup_fails(self):
         nvim, git = self.updater_git_fixture()
         original_head = git(nvim, 'rev-parse', 'HEAD')
@@ -665,6 +686,8 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.assertEqual(git(nvim, 'stash', 'list'), '')
         self.assertFalse((self.root / 'nvim-called').exists())
 
+    # ai:end
+    # ai:begin
     def test_updater_check_leaves_generated_nvim_lock_untouched(self):
         nvim, git = self.updater_git_fixture()
         generated = '{"plugin": "generated local"}\n'
@@ -673,6 +696,7 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((nvim / 'lazy-lock.json').read_text(), generated)
         self.assertEqual(git(nvim, 'stash', 'list'), '')
+    # ai:end
 
     def tools(self, profile, nvim_dir):
         env = dict(self.env, NVIM_CONFIG_DIR=str(nvim_dir))
@@ -680,6 +704,7 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
                                 capture_output=True, text=True, timeout=10)
         return result.stdout.split()
 
+    # ai:begin
     def test_neovim_tools_follow_the_optional_checkout(self):
         nvim = self.root / 'nvim'; nvim.mkdir()
         self.assertNotIn('nvim', self.tools('desktop', nvim))
@@ -692,6 +717,7 @@ else exec ''' + shlex_quote(real_git) + ''' "$@"; fi''')
         self.assertIn('hx', server)
         self.assertNotIn('nvim', server)
         self.assertNotIn('delta', server)
+    # ai:end
 
     def test_clipboard_falls_back_to_osc52_without_a_clipboard_tool(self):
         tools = self.root / 'tools-only'; tools.mkdir()
@@ -850,11 +876,13 @@ class TmuxIntegrationTests(unittest.TestCase):
         wrapper.write_text('#!/bin/sh\nexec ' + shlex_quote(shutil.which('tmux')) + ' -S ' + shlex_quote(self.socket) + ' "$@"\n')
         wrapper.chmod(0o755)
         directory = self.root / 'theme-switch'
+        env = dict(os.environ, PATH=f'{wrappers}:' + os.environ['PATH'], TMUX_THEME_DIR=str(directory))
+        # ai:begin
         # appearance.py re-renders the Herdr config when herdr is on PATH:
         # a fake one and a scratch config path keep the real session out.
         (wrappers / 'herdr').write_text('#!/bin/sh\nexit 0\n'); (wrappers / 'herdr').chmod(0o755)
-        env = dict(os.environ, PATH=f'{wrappers}:' + os.environ['PATH'], TMUX_THEME_DIR=str(directory),
-                   HERDR_CONFIG_PATH=str(directory / 'herdr.toml'), HERDR_APP_HOME=str(directory / 'herdr-app'))
+        env.update(HERDR_CONFIG_PATH=str(directory / 'herdr.toml'), HERDR_APP_HOME=str(directory / 'herdr-app'))
+        # ai:end
         for identifier, background in [('catppuccin', '#24273a'), ('contrast', '#20242e'), ('nord', '#2e3440')]:
             result = subprocess.run([sys.executable, str(REPO / 'scripts/appearance.py'), 'apply', identifier],
                                     env=env, capture_output=True, text=True)

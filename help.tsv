@@ -1,90 +1,90 @@
-section	key	description	hosts
-Panes	|	Split side by side	all
-Panes	-	Split top and bottom	all
-Panes	h j k l	Move left/down/up/right	all
-Panes	C-h C-j C-k C-l	Move between panes without the prefix (Neovim-aware)	all
-Panes	Arrows	Move between panes too	all
-Panes	H J K L	Resize left/down/up/right	all
-Panes	z	Zoom or unzoom pane	all
-Panes	x	Close pane	all
-Panes	b	Move pane to a new window	tmux
-Panes	@	Join marked pane	tmux
-Panes	{ }	Swap panes	all
-Panes	m	Mark pane	tmux
-Panes	q	Show pane numbers	tmux
-Panes	Y	Toggle synchronized typing	tmux
-Windows & sessions	c	New window	all
-Windows & sessions	X	Close window	all
-Windows & sessions	w	Window tree (tmux); under Herdr the agents picker	tmux
-Windows & sessions	W	Choose window	all
-Windows & sessions	S	Choose session	all
-Windows & sessions	Backspace	Previous session	all
-Windows & sessions	< >	Reorder windows	all
-Windows & sessions	C-n	Enable automatic window names	tmux
-Windows & sessions	Q	Close all sessions (confirm)	all
-Windows & sessions	D	Choose a client to detach	tmux
-Copy mode (no prefix)	C-a [	Enter copy mode	all
-Copy mode (no prefix)	v	Begin selection	all
-Copy mode (no prefix)	y	Copy selection and exit	all
-Copy mode (no prefix)	C-v	Toggle rectangle selection	tmux
-Copy mode (no prefix)	H L	Start / end of line	tmux
-Copy mode (no prefix)	/ ?	Search forward / backward	all
-Copy mode (no prefix)	Esc	Exit copy mode	all
-Remote	F12	Switch local/remote keys (no prefix)	tmux
-Help & plugins	r	Reload tmux configuration	all
-Help & plugins	I	Install tmux plugins	tmux
-Help & plugins	C-s	Save sessions	tmux
-Help & plugins	C-r	Restore sessions	tmux
-Help & plugins	C-l	Clear pane history	tmux
-Help & plugins	T	Clock mode	tmux
-Shell (full setup)	z	Jump to a directory	all
-Shell (full setup)	C-r	Search shell history	all
-Shell (full setup)	C-t	Find files	all
-Shell (full setup)	Alt-c	Find directories	all
-Shell (full setup)	dotup	Update environment	all
-Shell (full setup)	dotcheck	Check environment	all
-Shell (full setup)	ta	Attach or create tmux session	all
-Helix (no prefix)	- a	Send selection or line to the agent	all
-Helix (no prefix)	- f	Open a file:line the pane mentions	all
-Helix (no prefix)	- g	Lazygit	all
-Helix (no prefix)	- y	Copy selection to the clipboard	all
-Helix (no prefix)	- r	Reload files the agent changed	all
-Helix (no prefix)	- d / - D	Diff of this file / of the repo in a split (:q! closes)	all
-Helix (no prefix)	] f [ f	Next / previous function (tree-sitter)	all
-Helix (no prefix)	] c [ c	Next / previous change	all
-Helix (no prefix)	] e [ e	Next / previous diagnostic	all
-Helix (no prefix)	Space f	File picker	all
-Lazygit (no prefix)	Space	Stage / unstage	all
-Lazygit (no prefix)	c	Commit	all
-Lazygit (no prefix)	p P	Push / pull	all
-Lazygit (no prefix)	b	Branches	all
-Lazygit (no prefix)	s	Stash	all
-Lazygit (no prefix)	q	Quit	all
-Btop (no prefix)	h	Help	all
-Btop (no prefix)	m	Menu	all
-Btop (no prefix)	1-4	Toggle CPU/memory/network/processes	all
-Btop (no prefix)	Tab	Cycle boxes	all
-Btop (no prefix)	f /	Filter / search processes	all
-Btop (no prefix)	q	Quit	all
-Git aliases (full setup)	gs	Git status	all
-Git aliases (full setup)	gl	Git log graph	all
-Git aliases (full setup)	gp gpl	Git push / pull	all
-Git aliases (full setup)	lg	Lazygit	all
-Git aliases (full setup)	ll	List files with Git status	all
-Panes	;	Last pane	herdr
-Panes	Tab	Next pane	herdr,herdr-app
-Panes	C-e	Open the scrollback in your editor	herdr
-Windows & sessions	p ]	Previous / next tab	herdr,herdr-app
-Windows & sessions	1-9	Switch tab	herdr,herdr-app
-Windows & sessions	q	Detach; everything keeps running	herdr
-Agents	C-n C-p	Next / previous agent	herdr,herdr-app
-Agents	C-o	Jump to what just notified	herdr
-Agents	sidebar	State per agent, task title, ctx size, changes per workspace	herdr
-Agents	b	Show or hide the sidebar	herdr,herdr-app
-Agents	F1	Herdr's own key list	herdr,herdr-app
-Agents	C-s	Herdr settings	herdr
-Agents	sidebar	State per agent, its helpers, context size, waiting mark	herdr-app
-Windows & sessions	q	Minimise the window; everything keeps running	herdr-app
-Help & plugins	:	The app's command palette	herdr-app
-Help & plugins	r	Reload the workbench files in the app	herdr-app
-Agents	C-g	Worktree for a task: the app's dialog	herdr-app
+section	key	description	hosts	flavour
+Panes	|	Split side by side	all	all
+Panes	-	Split top and bottom	all	all
+Panes	h j k l	Move left/down/up/right	all	all
+Panes	C-h C-j C-k C-l	Move between panes without the prefix (Neovim-aware)	all	all
+Panes	Arrows	Move between panes too	all	all
+Panes	H J K L	Resize left/down/up/right	all	all
+Panes	z	Zoom or unzoom pane	all	all
+Panes	x	Close pane	all	all
+Panes	b	Move pane to a new window	tmux	all
+Panes	@	Join marked pane	tmux	all
+Panes	{ }	Swap panes	all	all
+Panes	m	Mark pane	tmux	all
+Panes	q	Show pane numbers	tmux	all
+Panes	Y	Toggle synchronized typing	tmux	all
+Windows & sessions	c	New window	all	all
+Windows & sessions	X	Close window	all	all
+Windows & sessions	w	Window tree	tmux	all
+Windows & sessions	W	Choose window	all	all
+Windows & sessions	S	Choose session	all	all
+Windows & sessions	Backspace	Previous session	all	all
+Windows & sessions	< >	Reorder windows	all	all
+Windows & sessions	C-n	Enable automatic window names	tmux	all
+Windows & sessions	Q	Close all sessions (confirm)	all	all
+Windows & sessions	D	Choose a client to detach	tmux	all
+Copy mode (no prefix)	C-a [	Enter copy mode	all	all
+Copy mode (no prefix)	v	Begin selection	all	all
+Copy mode (no prefix)	y	Copy selection and exit	all	all
+Copy mode (no prefix)	C-v	Toggle rectangle selection	tmux	all
+Copy mode (no prefix)	H L	Start / end of line	tmux	all
+Copy mode (no prefix)	/ ?	Search forward / backward	all	all
+Copy mode (no prefix)	Esc	Exit copy mode	all	all
+Remote	F12	Switch local/remote keys (no prefix)	tmux	all
+Help & plugins	r	Reload tmux configuration	all	all
+Help & plugins	I	Install tmux plugins	tmux	all
+Help & plugins	C-s	Save sessions	tmux	all
+Help & plugins	C-r	Restore sessions	tmux	all
+Help & plugins	C-l	Clear pane history	tmux	all
+Help & plugins	T	Clock mode	tmux	all
+Shell (full setup)	z	Jump to a directory	all	all
+Shell (full setup)	C-r	Search shell history	all	all
+Shell (full setup)	C-t	Find files	all	all
+Shell (full setup)	Alt-c	Find directories	all	all
+Shell (full setup)	dotup	Update environment	all	all
+Shell (full setup)	dotcheck	Check environment	all	all
+Shell (full setup)	ta	Attach or create tmux session	all	all
+Helix (no prefix)	- a	Send selection or line to the agent	all	ai
+Helix (no prefix)	- f	Open a file:line the pane mentions	all	all
+Helix (no prefix)	- g	Lazygit	all	all
+Helix (no prefix)	- y	Copy selection to the clipboard	all	all
+Helix (no prefix)	- r	Reload files changed on disk	all	all
+Helix (no prefix)	- d / - D	Diff of this file / of the repo in a split (:q! closes)	all	all
+Helix (no prefix)	] f [ f	Next / previous function (tree-sitter)	all	all
+Helix (no prefix)	] c [ c	Next / previous change	all	all
+Helix (no prefix)	] e [ e	Next / previous diagnostic	all	all
+Helix (no prefix)	Space f	File picker	all	all
+Lazygit (no prefix)	Space	Stage / unstage	all	all
+Lazygit (no prefix)	c	Commit	all	all
+Lazygit (no prefix)	p P	Push / pull	all	all
+Lazygit (no prefix)	b	Branches	all	all
+Lazygit (no prefix)	s	Stash	all	all
+Lazygit (no prefix)	q	Quit	all	all
+Btop (no prefix)	h	Help	all	all
+Btop (no prefix)	m	Menu	all	all
+Btop (no prefix)	1-4	Toggle CPU/memory/network/processes	all	all
+Btop (no prefix)	Tab	Cycle boxes	all	all
+Btop (no prefix)	f /	Filter / search processes	all	all
+Btop (no prefix)	q	Quit	all	all
+Git aliases (full setup)	gs	Git status	all	all
+Git aliases (full setup)	gl	Git log graph	all	all
+Git aliases (full setup)	gp gpl	Git push / pull	all	all
+Git aliases (full setup)	lg	Lazygit	all	all
+Git aliases (full setup)	ll	List files with Git status	all	all
+Panes	;	Last pane	herdr	all
+Panes	Tab	Next pane	herdr,herdr-app	all
+Panes	C-e	Open the scrollback in your editor	herdr	all
+Windows & sessions	p ]	Previous / next tab	herdr,herdr-app	all
+Windows & sessions	1-9	Switch tab	herdr,herdr-app	all
+Windows & sessions	q	Detach; everything keeps running	herdr	all
+Agents	C-n C-p	Next / previous agent	herdr,herdr-app	all
+Agents	C-o	Jump to what just notified	herdr	all
+Agents	sidebar	State per agent, task title, ctx size, changes per workspace	herdr	all
+Agents	b	Show or hide the sidebar	herdr,herdr-app	all
+Agents	F1	Herdr's own key list	herdr,herdr-app	all
+Agents	C-s	Herdr settings	herdr	all
+Agents	sidebar	State per agent, its helpers, context size, waiting mark	herdr-app	all
+Windows & sessions	q	Minimise the window; everything keeps running	herdr-app	all
+Help & plugins	:	The app's command palette	herdr-app	all
+Help & plugins	r	Reload the workbench files in the app	herdr-app	all
+Agents	C-g	Worktree for a task: the app's dialog	herdr-app	all

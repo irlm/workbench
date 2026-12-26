@@ -13,9 +13,12 @@ import fcntl
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+# ai:begin
 # These tests describe the tmux side. Running them from a Herdr pane must not
 # make the scripts believe they were started by Herdr.
 os.environ.pop('HERDR_ENV', None)
+os.environ.pop('HC_TERMINAL_ID', None)
+# ai:end
 spec = importlib.util.spec_from_file_location('help_layout', ROOT / 'scripts/help.py')
 help_layout = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(help_layout)

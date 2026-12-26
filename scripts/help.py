@@ -15,16 +15,29 @@ HEADING = '\033[1;38;2;136;192;208m'
 KEY = '\033[1;38;2;236;239;244m'
 MUTED = '\033[38;2;216;222;233m'
 ANSI = re.compile(r'\033\[[0-9;]*m')
-ORDER = ('Panes', 'Windows & sessions', 'Tools & projects', 'Search & reference',
-         'Remote', 'Agents', 'Copy mode (no prefix)', 'Help & plugins', 'Shell (full setup)')
+REVIEW = 'Review'
+TOOLS = ['git', 'docker', 'top', 'info', 'shell', 'notes', 'projects', 'open-file', 'editor', 'editor-pick']
+SEARCH = ['history', 'search', 'scoped-search', 'man', 'cheat', 'tldr']
+REVIEWS = ['review', 'worktree']
+HOST_TITLES = {'tmux': 'TMUX SHORTCUTS'}
+# ai:begin
+REVIEW = 'Agents'
+TOOLS += ['github', 'llm']
+SEARCH += ['ai']
+REVIEWS += ['agents', 'last-agent', 'reload-agents']
+HOST_TITLES.update({'herdr': 'HERDR SHORTCUTS', 'herdr-app': 'HERDR APP SHORTCUTS'})
+# ai:end
+CPP = 'C++ & Qt'
+ORDER = ('Panes', 'Windows & sessions', 'Tools & projects', CPP, 'Search & reference',
+         'Remote', REVIEW, 'Copy mode (no prefix)', 'Help & plugins', 'Shell (full setup)')
 REFERENCES = ('Helix (no prefix)', 'Lazygit (no prefix)', 'Btop (no prefix)', 'Git aliases (full setup)')
 ACTION_GROUPS = {
-    **dict.fromkeys(('git', 'github', 'docker', 'top', 'info', 'shell', 'notes', 'projects', 'llm', 'open-file', 'editor', 'editor-pick'), 'Tools & projects'),
-    **dict.fromkeys(('history', 'search', 'scoped-search', 'ai', 'man', 'cheat', 'tldr'), 'Search & reference'),
+    **dict.fromkeys(TOOLS, 'Tools & projects'),
+    **dict.fromkeys(SEARCH, 'Search & reference'),
     **dict.fromkeys(('palette', 'help', 'update', 'themes', 'special-days', 'pick', 'urls', 'editor-help'), 'Help & plugins'),
     **dict.fromkeys(('new-session', 'rename-session', 'rename-window'), 'Windows & sessions'),
     'ssh': 'Remote', 'ssh-split': 'Remote',
-    **dict.fromkeys(('agents', 'last-agent', 'review', 'worktree', 'reload-agents'), 'Agents'),
+    **dict.fromkeys(REVIEWS, REVIEW),
 }
 
 
@@ -57,22 +70,42 @@ def wrap(text, width):
     return result
 
 
-HOST_TITLES = {'tmux': 'TMUX SHORTCUTS', 'herdr': 'HERDR SHORTCUTS', 'herdr-app': 'HERDR APP SHORTCUTS'}
 
 
 def current_host():
-    """tmux, herdr (the TUI) or herdr-app: whose keys the reference describes."""
+    """The host whose keys the reference describes; tmux when none is detected."""
     if os.environ.get('TMUX'):
         return 'tmux'
+    # ai:begin
     if os.environ.get('HERDR_ENV') == '1':
         return 'herdr'
-    return 'herdr-app' if os.environ.get('HC_TERMINAL_ID') else 'tmux'
+    if os.environ.get('HC_TERMINAL_ID'):
+        return 'herdr-app'
+    # ai:end
+    return 'tmux'
 
 
 def applies(row, host):
-    """hosts is a comma-separated list: all, tmux, herdr, herdr-app."""
+    """hosts is a comma-separated list of host names, or all; flavour "cpp"
+    rows show only where the C++ actions are on."""
+    if (row.get('flavour') or 'all').strip() == 'cpp' and not cpp_enabled():
+        return False
     hosts = [name.strip() for name in (row.get('hosts') or 'all').split(',')]
     return 'all' in hosts or host in hosts
+
+
+def cpp_enabled(root=ROOT):
+    """The cpp flavour (a FLAVOUR file), or cpp=on in the user's options.env."""
+    try:
+        if (root / 'FLAVOUR').read_text().strip() == 'cpp':
+            return True
+    except OSError:
+        pass
+    user = Path(os.environ.get('TMUX_THEME_DIR') or Path.home() / '.config' / 'tmux-user')
+    try:
+        return 'cpp=on' in (user / 'options.env').read_text().split()
+    except OSError:
+        return False
 
 
 def sections(root=ROOT, host=None):
@@ -189,7 +222,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--width', type=int, help='output width in terminal cells')
     parser.add_argument('--plain', action='store_true', help='omit terminal colors')
-    parser.add_argument('--host', choices=('tmux', 'herdr', 'herdr-app'), help='which multiplexer the keys belong to (default: detected)')
+    parser.add_argument('--host', choices=tuple(HOST_TITLES), help='which multiplexer the keys belong to (default: detected)')
     parser.add_argument('--no-palette', action='store_true',
                         help='omit the F hint when the pager cannot hand over to the palette')
     parser.add_argument('--fill', action='store_true',

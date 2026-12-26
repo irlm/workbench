@@ -3,9 +3,16 @@
 set -uo pipefail
 export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="" SSH_ASKPASS=""
 TMUX_DIR="${TMUX_CONFIG_DIR:-$HOME/.config/tmux}"
+# ai:begin
 NVIM_DIR="${NVIM_CONFIG_DIR:-$HOME/.config/nvim}"
+# ai:end
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 MODE=full; AUTO_FIX=0
+# The branch this checkout follows.
+BRANCH=main
+# cpp:begin
+#cpp: BRANCH=cpp
+# cpp:end
 for arg in "$@"; do
     case "$arg" in
         --quick|-q) MODE=quick ;;
@@ -26,10 +33,13 @@ failed() { printf '  FAILED: %s\n' "$*" >&2; failures=$((failures + 1)); }
 # Steps that did not run here, listed again in the summary so a passing run says what it left out.
 skipped=""
 skip() { printf '  SKIP: %s\n' "$*"; skipped="$skipped, ${*%%:*}"; }
+# ai:begin
 # The installed model-router widget's version, from the plugin list ("" when not installed).
 router_version() { claude plugin list 2>/dev/null | sed -n '/model-router@/,/Version/s/.*Version: *//p' | head -1; }
+# ai:end
 update_repo() {
-    local name=$1 dir=$2 remote head changes managed alias deleted_files _f _old
+    local name=$1 dir=$2 remote head changes managed alias deleted_files _f _old branch=main
+    [ "$name" != workbench ] || branch=$BRANCH
     printf '\n── %s ──\n' "$name"
     if [ ! -d "$dir/.git" ] && [ ! -f "$dir/.git" ]; then failed "$name repo missing — run install.sh"; return; fi
     remote=$(git -C "$dir" remote get-url origin 2>/dev/null) || { failed "$name has no origin remote"; return; }
@@ -43,11 +53,11 @@ update_repo() {
     done
     [ "$managed" -eq 1 ] || { failed "$dir has a custom origin; update it manually"; return; }
     if [ "$MODE" = check ]; then
-        head=$(git -C "$dir" -c http.lowSpeedLimit=100 -c http.lowSpeedTime=15 ls-remote origin refs/heads/main 2>/dev/null) || {
+        head=$(git -C "$dir" -c http.lowSpeedLimit=100 -c http.lowSpeedTime=15 ls-remote origin "refs/heads/$branch" 2>/dev/null) || {
             failed "Cannot check $name origin"; return;
         }
         head=${head%%$'\t'*}
-        if [ -z "$head" ]; then failed "$name origin has no main branch";
+        if [ -z "$head" ]; then failed "$name origin has no $branch branch";
         elif [ "$(git -C "$dir" rev-parse HEAD)" = "$head" ]; then echo '  Up to date.';
         else printf '  Update available or local history differs; run dotup in %s.\n' "$dir"; fi
     else
@@ -71,7 +81,7 @@ update_repo() {
             esac
         fi
         # All other local edits retain normal Git merge protection.
-        git -C "$dir" -c http.lowSpeedLimit=100 -c http.lowSpeedTime=15 pull --ff-only origin main || failed "$name pull; resolve local changes in $dir"
+        git -C "$dir" -c http.lowSpeedLimit=100 -c http.lowSpeedTime=15 pull --ff-only origin "$branch" || failed "$name pull; resolve local changes in $dir"
         # A tracked file that went missing (a failed rewrite on Windows, a
         # stray delete) breaks every popup; nothing here is edited by hand.
         deleted_files=()
@@ -105,6 +115,7 @@ done
 export PATH
 profile=desktop
 ! wb_server_install || profile=server
+# ai:begin
 nvim_repo_ready=0
 if [ -f "$NVIM_DIR/init.lua" ]; then
     # Neovim is the optional second editor: only an existing checkout is updated.
@@ -112,6 +123,7 @@ if [ -f "$NVIM_DIR/init.lua" ]; then
     update_repo nvim "$NVIM_DIR"
     [ "$failures" -ne "$before_nvim" ] || nvim_repo_ready=1
 fi
+# ai:end
 
 if [ "$MODE" = check ]; then
     "$ASSET_DIR/scripts/doctor.sh" || failed 'environment health check'
@@ -155,6 +167,7 @@ done
 if tmux list-sessions >/dev/null 2>&1; then
     run_logged tmux-reload tmux source-file "$TMUX_DIR/tmux.conf"
 fi
+# ai:begin
 if [ -f "$NVIM_DIR/init.lua" ] && command -v nvim >/dev/null 2>&1; then
     if [ "$nvim_repo_ready" -eq 1 ]; then
         run_logged nvim-plugins nvim --headless '+Lazy! sync' +qa
@@ -229,6 +242,7 @@ except Exception:
         run_logged reload-agents bash "$ASSET_DIR/scripts/reload-agents.sh"
     fi
 fi
+# ai:end
 if [ "$MODE" = full ] && command -v brew >/dev/null 2>&1; then
     run_logged brew-update brew update --quiet
     outdated=$(brew outdated --quiet) || { failed 'brew outdated'; outdated=""; }

@@ -1,7 +1,7 @@
 # Managed by irlm/workbench (helix/config.toml); linked to ~/.config/helix/config.toml.
 # Helix for the review desk: the Nord palette, relative numbers, and a few keys
-# for working beside coding agents. ctrl+h/j/k/l are left to Herdr and tmux,
-# which move between panes; Helix's own windows use C-w as usual. On Windows
+# for reviewing changes. ctrl+h/j/k/l are left to the multiplexer, which
+# moves between panes; Helix's own windows use C-w as usual. On Windows
 # the installer copies this file and points [editor] shell at Git Bash.
 theme = "nord"
 
@@ -38,10 +38,12 @@ hidden = false
 
 # The review leader is - (minus): one plain key on every keyboard layout.
 [keys.normal."-"]
+# ai:begin
 a = ":pipe-to bash ~/.config/tmux/scripts/agent-send.sh"   # selection (or line) to the agent pane
+# ai:end
 y = ":clipboard-yank"
-g = ":sh ~/.config/tmux/scripts/actions.sh open git"        # lazygit in a popup (Herdr or tmux)
-f = ":sh ~/.config/tmux/scripts/actions.sh open open-file"  # open a file:line an agent mentioned
+g = ":sh ~/.config/tmux/scripts/actions.sh open git"        # lazygit in a popup
+f = ":sh ~/.config/tmux/scripts/actions.sh open open-file"  # open a file:line the pane mentions
 r = ":reload-all"
 # The diff of this file (-d) or of the whole repository (-D) in a split
 # beside it, highlighted as a diff; close it with :q! (it is a scratch buffer).
@@ -51,10 +53,12 @@ d = [":echo %sh{bash ~/.config/tmux/scripts/filediff.sh stage %{buffer_name}}", 
 D = [":vsplit-new", ":insert-output git diff HEAD --no-color", ":set-language diff", "goto_file_start"]
 
 [keys.select."-"]
+# ai:begin
 a = ":pipe-to bash ~/.config/tmux/scripts/agent-send.sh"
+# ai:end
 y = ":clipboard-yank"
 
-# Agent-style jumps: next/previous change in the file, next/previous diagnostic.
+# Review jumps: next/previous change in the file, next/previous diagnostic.
 [keys.normal."]"]
 c = "goto_next_change"
 e = "goto_next_diag"

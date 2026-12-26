@@ -79,7 +79,7 @@ def artwork(identifier, width=80, day=None):
 
 
 def tmux(*arguments):
-    """Ask tmux; on a machine without it (Herdr only) answer as if unset."""
+    """Ask tmux; on a machine without it answer as if unset."""
     try:
         return subprocess.run(['tmux', *arguments], text=True, capture_output=True,
                               timeout=10)

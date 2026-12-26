@@ -29,9 +29,11 @@ def catalog(root=ROOT):
             raise ValueError(f'Invalid colors in {identifier}')
         if theme['prompt'] not in ('nord.omp.json', 'catppuccin.omp.json'):
             raise ValueError('Invalid prompt source')
+        # ai:begin
         # Optional: the built-in Herdr theme this palette was taken from.
         if not re.fullmatch(r'[a-z][a-z0-9-]*', theme.get('herdr', 'nord')):
             raise ValueError(f'Invalid Herdr theme in {identifier}')
+        # ai:end
     return themes
 
 
@@ -232,11 +234,18 @@ def select_theme(identifier, root=ROOT, directory=None):
     write_outputs(theme, directory, root)
     atomic_write(directory / 'theme', identifier + '\n')
     apply_tmux(identifier, theme)
-    apply_herdr(directory, root)
-    apply_herdr_app(identifier, root)
+    for step in EXTRA_APPLY:
+        step(identifier, directory, root)
     return theme
 
 
+# Steps a pick also runs, each called with (identifier, directory, root), and
+# extra subcommands by name.
+EXTRA_APPLY = []
+EXTRA_COMMANDS = {}
+
+
+# ai:begin
 def apply_herdr(directory, root=ROOT):
     """A pick here wins over a pick in Herdr's settings: forget that one and
     re-render the Herdr config so its theme follows this palette."""
@@ -301,6 +310,13 @@ def apply_herdr_app(identifier, root=ROOT):
     # A non-zero exit means no window is open; the theme is picked up when one is.
     return subprocess.run(['herdr-app', 'do', 'app.theme', '--name', f'wb-{identifier}'],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+EXTRA_APPLY += [lambda identifier, directory, root: apply_herdr(directory, root),
+                lambda identifier, directory, root: apply_herdr_app(identifier, root)]
+# The palettes as app theme files; a theme picked in the app stays (C-a C-t selects ours).
+EXTRA_COMMANDS['herdr-app'] = lambda: write_herdr_app_themes()
+# ai:end
 
 
 def git_color_environment(theme, environment=None):
@@ -384,7 +400,7 @@ def preview(identifier):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('list', 'current', 'apply', 'restore', 'preview', 'lazygit', 'herdr-app'))
+    parser.add_argument('command', choices=('list', 'current', 'apply', 'restore', 'preview', 'lazygit', *EXTRA_COMMANDS))
     parser.add_argument('arguments', nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
@@ -402,9 +418,8 @@ def main(argv=None):
             apply_tmux(identifier, theme)
         elif args.command == 'lazygit':
             launch_lazygit(args.arguments)
-        elif args.command == 'herdr-app':
-            # The palettes as app theme files; a theme picked in the app stays (C-a C-t selects ours).
-            write_herdr_app_themes()
+        elif args.command in EXTRA_COMMANDS:
+            EXTRA_COMMANDS[args.command]()
         else:
             if len(args.arguments) != 1:
                 parser.error('a theme identifier is required')

@@ -1,44 +1,64 @@
 #!/usr/bin/env bash
 # ─── Workbench installer (macOS / Linux) ─────────────────
 # Default:        curl -sL .../install.sh | bash
+# ai:begin
 # Full setup:     bash install.sh --full
+# ai:end
 # Server (light): bash install.sh --server
 #
-# default:  the workbench: Herdr, tmux, Helix, the tools, popups and agent
-#           keys, the shell integration, the font (--agent says the same)
+# default:  the workbench: tmux, Helix, the tools and popups, the shell
+#           integration, the font
+# ai:begin
 # --full:   also the dev toolchains (Rust, Go, Node, Java, Scala), Docker and
 #           the complete shell setup; multi-distro (setup.sh)
+# ai:end
 # --server: minimal — tmux, Helix, fzf, bat, btop, ripgrep
-# Desktops get Herdr (herdr.dev) with this repo's keys, popups and plugin;
-# --no-herdr skips it, --herdr adds it to a server install. An already
-# installed Herdr is configured either way.
+# ai:begin
+# Desktops also get Herdr (herdr.dev) with this repo's keys, popups, plugin
+# and agent keys (--agent names this default); --no-herdr skips it, --herdr
+# adds it to a server install. An already installed Herdr is configured
+# either way.
 # --nvim:   also install Neovim with the irlm/nvim config (optional second editor;
 #           an existing ~/.config/nvim checkout keeps being updated without the flag)
+# ai:end
 set -euo pipefail
 
 MODE="default"
+WANT_NVIM=0
+# ai:begin
 WANT_HERDR=""
 WANT_HERDR_APP=""
-WANT_NVIM=0
 WANT_ROUTER=0
+# ai:end
+# ai:begin
 [ ! -f "${NVIM_CONFIG_DIR:-$HOME/.config/nvim}/init.lua" ] || WANT_NVIM=1
+# ai:end
 for arg in "$@"; do
     case "$arg" in
+        # ai:begin
         --full|-f)   MODE="full" ;;
+        # ai:end
+        # ai:begin
         --agent|-a)  MODE="default" ;;  # the default, named
+        # ai:end
         --server|-s) MODE="server" ;;
+        # ai:begin
         --herdr)     WANT_HERDR=1 ;;   # install Herdr even on a server
         --no-herdr)  WANT_HERDR=0 ;;   # desktop without Herdr (tmux only)
         --herdr-app)    WANT_HERDR_APP=1 ;;   # install the Herdr desktop app even on a server
         --no-herdr-app) WANT_HERDR_APP=0 ;;   # desktop without the Herdr app
         --nvim)      WANT_NVIM=1 ;;    # also install Neovim and its config
         --router)    WANT_ROUTER=1 ;;  # also install the model-router plugin for Claude Code
+        # ai:end
     esac
 done
+# ai:begin
 # Herdr is the desktop multiplexer; servers keep tmux unless --herdr says otherwise.
 if [ -z "$WANT_HERDR" ]; then [ "$MODE" = server ] && WANT_HERDR=0 || WANT_HERDR=1; fi
 # The Herdr app is a desktop default too; wherever it is already installed it is configured.
 if [ -z "$WANT_HERDR_APP" ]; then if [ "$MODE" = server ] && ! command -v herdr-app >/dev/null 2>&1; then WANT_HERDR_APP=0; else WANT_HERDR_APP=1; fi; fi
+export TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER"
+# ai:end
 export WANT_NVIM
 
 # ─── Helper: bootstrap curl ──────────────────────────────
@@ -119,6 +139,7 @@ fi
 source "$INSTALL_ASSETS/scripts/install-lib.sh"
 install_target_shell >/dev/null
 
+# ai:begin
 # ─── Full setup mode ─────────────────────────────────────
 if [ "$MODE" = "full" ]; then
     echo "=== Full setup mode ==="
@@ -126,10 +147,11 @@ if [ "$MODE" = "full" ]; then
     ensure_curl
     TMPSCRIPT=$(mktemp)
     download "https://raw.githubusercontent.com/irlm/workbench/main/setup.sh" "$TMPSCRIPT"
-    TMUX_INSTALL_ASSETS="$INSTALL_ASSETS" TMUX_WANT_NVIM="$WANT_NVIM" TMUX_WANT_HERDR="$WANT_HERDR" TMUX_WANT_HERDR_APP="$WANT_HERDR_APP" TMUX_WANT_ROUTER="$WANT_ROUTER" bash "$TMPSCRIPT"
+    TMUX_INSTALL_ASSETS="$INSTALL_ASSETS" TMUX_WANT_NVIM="$WANT_NVIM" bash "$TMPSCRIPT"
     rm -f -- "$TMPSCRIPT"
     exit 0
 fi
+# ai:end
 
 # ─── Server (light) mode ─────────────────────────────────
 if [ "$MODE" = "server" ]; then
@@ -219,11 +241,13 @@ if [ "$MODE" = "server" ]; then
     # The profile marker keeps tmux, the updater and the doctor in server mode.
     mkdir -p "$HOME/.config/tmux-user"
     printf 'server\n' > "$HOME/.config/tmux-user/profile"
+    # ai:begin
     if [ "$WANT_NVIM" = 1 ]; then
         clone_config nvim "$HOME/.config/nvim"
         # Mark nvim as server mode (disables LSPs, heavy treesitter, Mason packages)
         touch "$HOME/.config/nvim/.server"
     fi
+    # ai:end
 
     install_tmux_plugins "$HOME/.config/tmux"
 
@@ -233,9 +257,11 @@ if [ "$MODE" = "server" ]; then
     mkdir -p "$HOME/.local/share/tmux" "$HOME/.local/bin"
     export PATH="$HOME/.local/bin:$PATH"
 
+    # ai:begin
     # --herdr installs Herdr here too; an already installed one is configured.
     install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR" || echo "  Herdr setup incomplete; rerun: bash install.sh --server --herdr"
     install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP" || echo "  Herdr app setup incomplete; rerun: bash install.sh --server --herdr-app"
+    # ai:end
 
     echo ""
     check_install_tools server "$INSTALL_ASSETS"
@@ -247,7 +273,9 @@ if [ "$MODE" = "server" ]; then
     echo "  1. Start tmux: tmux"
     echo "  2. Install tmux plugins: C-a I"
     echo "  3. Edit with hx (Helix: this repo's config, no plugins to install)"
+    # ai:begin
     if command -v herdr >/dev/null 2>&1; then echo "     Or herdr, configured with the same keys"; fi
+    # ai:end
     if [ "$WANT_NVIM" = 1 ]; then
         echo "  4. Open nvim (plugins auto-install on first launch)"
         echo "     Note: LSPs won't install without dev toolchains — that's expected on servers."
@@ -260,15 +288,21 @@ fi
 echo "=== dotfiles installer ==="
 if grep -qi microsoft /proc/version 2>/dev/null; then
     echo "Running inside WSL: this installs the Linux workbench (tmux, Helix, the tools) in this distribution."
+    # ai:begin
     echo "For Windows itself, run in PowerShell: irm https://raw.githubusercontent.com/irlm/workbench/main/install.ps1 | iex"
+    # ai:end
     echo ""
 fi
+# ai:begin
 echo "    --full    multi-distro setup with shell config, nerd font, dev toolchain"
+# ai:end
 echo "    --server  lightweight server install (tmux, hx, fzf, bat, btop)"
+# ai:begin
 echo "    --no-herdr  tmux only; by default Herdr is installed and configured too"
 echo "    --no-herdr-app  skip the Herdr desktop app; by default it is installed and configured too"
 echo "    --nvim    also install Neovim with the irlm/nvim config"
 echo "    --router  also install the model-router plugin for Claude Code"
+# ai:end
 echo ""
 
 # Detect OS
@@ -354,7 +388,9 @@ elif [ "$OS" = "Linux" ]; then
     [ "$ARCH" = "aarch64" ] && LZ_ARCH="arm64" || LZ_ARCH="$ARCH"   # lazygit/lazydocker: x86_64 / arm64
     install_gh_binary "jesseduffield/lazygit" "lazygit" "Linux_${LZ_ARCH}\\.tar\\.gz" || true
     install_gh_binary "jesseduffield/lazydocker" "lazydocker" "Linux_${LZ_ARCH}\\.tar\\.gz" || true
+    # ai:begin
     install_gh_binary "cli/cli" "gh" "linux_${GH_ARCH_GO}.*\\.tar\\.gz" || true
+    # ai:end
     # delta ships musl builds for x86_64 only; arm64 has the gnu one.
     install_gh_binary "dandavison/delta" "delta" "${ARCH}.*linux.*musl.*\\.tar\\.gz" ||
         install_gh_binary "dandavison/delta" "delta" "${ARCH}.*linux.*gnu.*\\.tar\\.gz" || true
@@ -370,6 +406,7 @@ elif [ "$OS" = "Linux" ]; then
     fi
 fi
 
+# ai:begin
 # ─── gh extensions ────────────────────────────────────────
 # `gh dash` (the C-a G popup) ships as an extension, not with gh itself —
 # installing the GitHub CLI alone leaves that binding dead.
@@ -386,6 +423,7 @@ if command -v gh &>/dev/null; then
 fi
 
 install_quota_axi
+# ai:end
 
 # ─── Clone configs ────────────────────────────────────────
 # Done early — so configs land even if later optional installs fail
@@ -398,10 +436,12 @@ clone_config workbench "$HOME/.config/tmux"
 install_helix_config "$HOME/.config/tmux/helix/config.toml"
 install_clangd_config "$HOME/.config/tmux/clangd/config.yaml"
 rm -f -- "$HOME/.config/tmux-user/profile"
+# ai:begin
 if [ "$WANT_NVIM" = 1 ]; then
     clone_config nvim "$HOME/.config/nvim"
     rm -f -- "$HOME/.config/nvim/.server"
 fi
+# ai:end
 
 # ─── TPM plugins ──────────────────────────────────────────
 echo ""
@@ -416,10 +456,12 @@ configure_terminal_font
 # ─── Shell config ─────────────────────────────────────────
 install_shell_integration desktop
 
+# ai:begin
 # ─── Herdr (optional) ────────────────────────────────────
 install_herdr_workbench "$INSTALL_ASSETS" "$WANT_HERDR" || echo "  Herdr setup incomplete; rerun: bash install.sh"
 install_herdr_app_workbench "$INSTALL_ASSETS" "$WANT_HERDR_APP" || echo "  Herdr app setup incomplete; rerun: bash install.sh"
 [ "$WANT_ROUTER" != 1 ] || install_model_router
+# ai:end
 
 # ─── Create data dirs ─────────────────────────────────────
 mkdir -p "$HOME/.local/share/tmux"
@@ -436,8 +478,12 @@ echo "  2. Run: tmux"
 echo "  3. Press C-a I to install tmux plugins"
 echo "  4. Edit with hx (Helix, configured from this repo; hx --tutor teaches the keys)"
 [ "$WANT_NVIM" != 1 ] || echo "     Or nvim (plugins + LSPs auto-install on first launch)"
+# ai:begin
 if command -v herdr >/dev/null 2>&1; then echo "  5. Run: herdr (the desktop multiplexer: same keys, agent sidebar; see docs/herdr.md)"; fi
 if command -v herdr-app >/dev/null 2>&1; then echo "  6. Open the Herdr app: C-a is the prefix there too, C-a ? lists the keys (see docs/herdr-app.md)"; fi
+# ai:end
 echo ""
+# ai:begin
 echo "Toolchains (Rust, Go, Node, Java, Scala), Docker and the complete shell setup: bash install.sh --full"
 echo ""
+# ai:end

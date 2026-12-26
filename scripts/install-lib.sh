@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared installer behavior. Safe to source without installing anything.
-# lib.sh (runtime paths, the Herdr version gate) comes along when it is
+# lib.sh (runtime paths, shared helpers) comes along when it is
 # beside this file; the curl bootstraps download both.
 if ! type wb_backend >/dev/null 2>&1 && [ -f "${BASH_SOURCE[0]%/*}/lib.sh" ]; then
     # shellcheck source=scripts/lib.sh
@@ -39,8 +39,18 @@ managed_remote() {
 
 clone_config() {
     local name=${1%.git} dest=$2 remote stage backup
+    local -a branch_args=()
+    # cpp:begin
+    #cpp: branch_args=(--branch cpp --single-branch)
+    # cpp:end
     if [ -d "$dest/.git" ] || [ -f "$dest/.git" ]; then
         remote=$(git -C "$dest" remote get-url origin 2>/dev/null) || remote=""
+        # cpp:begin
+        #cpp: # A checkout of another branch is not this flavour: it is moved aside and cloned anew.
+        #cpp: if [ "$(git -C "$dest" rev-parse --abbrev-ref HEAD 2>/dev/null)" != cpp ]; then
+        #cpp:     remote=""; printf 'The checkout in %s follows another branch; it is replaced by the cpp branch. Delete the saved copy named below.\n' "$dest"
+        #cpp: fi
+        # cpp:end
         if managed_remote "$remote" "$name"; then
             git -C "$dest" pull --ff-only
             return
@@ -48,7 +58,7 @@ clone_config() {
     fi
     mkdir -p "$(dirname "$dest")"
     stage=$(mktemp -d "${dest}.stage.XXXXXX") || return 1
-    if ! git clone "https://github.com/irlm/$name.git" "$stage"; then
+    if ! git clone ${branch_args[@]+"${branch_args[@]}"} "https://github.com/irlm/$name.git" "$stage"; then
         rm -rf -- "$stage"
         return 1
     fi
@@ -159,7 +169,7 @@ tool_in_scope() {
 
 install_brew_tools() {
     local profile=$1 assets=$2 command formula _ scope
-    while IFS=$'\t' read -r command formula _ scope; do
+    while IFS=$'\t' read -r command formula _ scope _; do
         [ "$command" != command ] || continue
         tool_in_scope "$profile" "${scope%$'\r'}" || continue
         [ "$formula" != - ] || continue
@@ -187,7 +197,7 @@ install_tmux_plugins() {
 
 check_install_tools() {
     local profile=$1 assets=$2 command _ scope missing=""
-    while IFS=$'\t' read -r command _ _ scope; do
+    while IFS=$'\t' read -r command _ _ scope _; do
         [ "$command" != command ] || continue
         tool_in_scope "$profile" "${scope%$'\r'}" || continue
         command -v "$command" >/dev/null 2>&1 || missing="$missing $command"
@@ -254,6 +264,7 @@ install_clangd_config() {
     ln -sfn "$source" "$dest"
 }
 
+# ai:begin
 # Herdr: render this repo's config and plugin for it and wire the agent
 # integrations. Installs Herdr itself when wanted (desktops by default).
 install_herdr_workbench() {
@@ -349,6 +360,8 @@ install_herdr_skill() {
     fi
     mkdir -p "$dir" && printf '%s\n' "$fresh" > "$dir/SKILL.md" && printf 'Herdr skill for Claude Code: %s\n' "$dir/SKILL.md"
 }
+
+# ai:end
 
 # The Nerd Font every glyph in the status lines, popups and prompts assumes.
 # macOS: Homebrew cask, else a per-user copy; Linux: ~/.local/share/fonts;
