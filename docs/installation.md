@@ -73,6 +73,17 @@ curl -sL https://raw.githubusercontent.com/irlm/workbench/cpp/install.sh | bash
 
 Fedora and RHEL (x86_64 and aarch64) are the systems it is checked on. The branch is written by `export/export-cpp.py` and verified by `export/check-clean.py`; it is published from CI when the repository variable `CPP_PUBLISH` is `true`. Never commit to it by hand.
 
+To try the clean copy on a test machine before the branch is published, export it there and install from the export (this puts `main` on that machine, so it is not for the restricted one):
+
+```bash
+sudo dnf install -y git python3
+git clone https://github.com/irlm/workbench.git ~/wb-src
+python3 ~/wb-src/export/export-cpp.py ~/wb-cpp && python3 ~/wb-src/export/check-clean.py ~/wb-cpp
+cd ~/wb-cpp && git init -q -b cpp && git add -A
+git -c user.name=test -c user.email=test@example.invalid commit -q -m export
+WB_CLONE_SOURCE="$PWD" bash install.sh
+```
+
 ## Editors
 
 Helix (`hx`) is the editor every install mode sets up: one package with its language support built in, configured from `helix/config.toml` in this repo (linked to `~/.config/helix/config.toml`, copied to `%APPDATA%\helix` on Windows). It is the review desk beside the coding agents: `-a` sends a selection to the agent pane, `-f` opens a `file:line` an agent printed, `-g` opens lazygit, and `]c` walks the changes. `hx --tutor` teaches the editing model in an hour; `C-a !` shows the cheatsheet.
