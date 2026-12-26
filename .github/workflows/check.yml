@@ -74,6 +74,8 @@ jobs:
           name: cpp-tree
           path: cpp-tree
       - name: Install from the exported tree
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           dnf install -y -q git which findutils
           cd cpp-tree && git init -q -b cpp && git add -A

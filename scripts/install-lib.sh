@@ -217,7 +217,7 @@ install_helix_linux() {
     local arch url tmp
     arch=$(uname -m)
     echo "  Installing Helix from GitHub (helix-editor/helix)..."
-    url=$(curl -fsSL https://api.github.com/repos/helix-editor/helix/releases/latest \
+    url=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} https://api.github.com/repos/helix-editor/helix/releases/latest \
         | grep browser_download_url | grep -E "helix-[0-9.]+-${arch}-linux\.tar\.xz\"" | head -1 | cut -d '"' -f 4) || true
     [ -n "$url" ] || { echo "    Could not find a Helix release for $arch" >&2; return 1; }
     tmp=$(mktemp -d)

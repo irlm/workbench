@@ -101,7 +101,8 @@ install_gh_binary() {
     command -v "$binary" &>/dev/null && return 0
     echo "  Installing $binary from GitHub ($repo)..."
     local url
-    url=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" \
+    # GITHUB_TOKEN, when set, lifts the hourly limit GitHub puts on unsigned requests from one address.
+    url=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/$repo/releases/latest" \
         | grep "browser_download_url" \
         | grep -i "$pattern" \
         | grep -vi "sha256\|\.sig\|\.asc" \
@@ -405,11 +406,12 @@ elif [ "$OS" = "Linux" ]; then
         install_gh_binary "dandavison/delta" "delta" "${ARCH}.*linux.*gnu.*\\.tar\\.gz" || true
     install_gh_binary "Wilfred/difftastic" "difft" "${ARCH}.*linux-gnu\\.tar\\.gz" || true
     case "$(linux_pm || true)" in apt|dnf) FD_PACKAGE=fd-find ;; *) FD_PACKAGE=fd ;; esac
-    install_linux_fallbacks fzf:fzf rg:ripgrep "fd:$FD_PACKAGE" bat:bat btop:btop
+    install_linux_fallbacks hx:helix fzf:fzf rg:ripgrep "fd:$FD_PACKAGE" bat:bat btop:btop delta:git-delta difft:difftastic
     if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"; fi
 
     # zoxide (official install script)
-    command -v zoxide &>/dev/null || curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
+    command -v zoxide &>/dev/null || curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh || echo "  zoxide: its installer failed; trying the distribution's package"
+    install_linux_fallbacks zoxide:zoxide
     # oh-my-posh (official install script)
     command -v oh-my-posh &>/dev/null || curl -s https://ohmyposh.dev/install.sh | bash -s || echo "  Skipped oh-my-posh (install it later: curl -s https://ohmyposh.dev/install.sh | bash -s)"
     # tlrc (GitHub release)
