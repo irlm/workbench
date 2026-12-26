@@ -34,6 +34,23 @@ curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh | bash
 
 Flags: `--no-herdr` for a tmux-only desktop, `--no-herdr-app` to skip the Herdr desktop app (`--herdr-app` adds it to a server), `--nvim` for Neovim as a second editor, `--router` for the [model-router](https://github.com/irlm/model-router) plugin in Claude Code, `--agent` names the default. `--cpp` adds the C++ tools (CMake, Ninja, gdb, clangd), Qt 6 and the [C++ keys](docs/cpp.md); `--qt5` adds Qt 5 beside it. Nothing heavy arrives without `--full`.
 
+### C++ and Qt
+
+Two ways, both under tmux, both described in [docs/cpp.md](docs/cpp.md):
+
+```bash
+# Beside everything else: the C++ tools (CMake, Ninja, gdb, clangd), Qt 6 and the C++ keys. --qt5 adds Qt 5.
+curl -sL https://raw.githubusercontent.com/irlm/workbench/main/install.sh | bash -s -- --cpp
+
+# Without AI: the cpp branch, a copy of this repository with every AI part left out,
+# for a machine where AI tools are not allowed. Linux only; checked on Fedora and Rocky 9.
+curl -sL https://raw.githubusercontent.com/irlm/workbench/cpp/install.sh | bash
+```
+
+The keys: `C-a B` build, `C-a C-p` configure, `C-a C-e` errors, `C-a R` run, `C-a y` tests, `C-a C-x` gdb, `C-a C-q` Qt documentation.
+
+The `cpp` branch is generated from `main` and exists once it has been published; [docs/installation.md](docs/installation.md#c-and-qt) says how, and how to try the copy on a test machine before that.
+
 ### Windows (PowerShell)
 
 In PowerShell (Administrator is optional: only the system-wide font registration and Docker Desktop need it):
