@@ -46,6 +46,8 @@ g = ":sh ~/.config/tmux/scripts/actions.sh open git"        # lazygit in a popup
 f = ":sh ~/.config/tmux/scripts/actions.sh open open-file"  # open a file:line the pane mentions
 r = ":reload-all"
 # C++: a breakpoint at this line in the gdb pane (C-a C-x), a .ui file in Qt Designer.
+# As with - d above, the file name becomes part of a shell command line: do
+# not press these on a file whose name holds shell syntax such as $( ).
 b = ":sh bash ~/.config/tmux/scripts/cpp/breakpoint.sh %{buffer_name} %{cursor_line}"
 u = ":sh bash ~/.config/tmux/scripts/cpp/designer.sh %{buffer_name}"
 # The diff of this file (-d) or of the whole repository (-D) in a split

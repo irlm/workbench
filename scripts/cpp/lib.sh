@@ -74,12 +74,21 @@ cpp_qt_major() {   # [build dir]
 }
 
 # The install prefix of the Qt a build was configured against ("" when it
-# has none): Qt6_DIR is <prefix>/lib*/cmake/Qt6.
+# has none): Qt6_DIR is <prefix>/lib*/cmake/Qt6. Programs are run from that
+# prefix, so the cache is believed only when the configure step here wrote
+# this build folder (its record is kept outside the checkout), and never
+# when the prefix lies inside the project: a cache that came with a
+# repository must not choose what gets executed.
 cpp_qt_prefix() {   # <build dir> <major>
-    local dir
+    local dir root state prefix
+    root=$(cpp_root "$1" 2>/dev/null) || return 0
+    state=$(cpp_state "$root") || return 0
+    [ "$(cat "$state/build-dir" 2>/dev/null)" = "$1" ] || return 0
     dir=$(sed -n "s/^Qt$2_DIR:[A-Z]*=//p" "$1/CMakeCache.txt" 2>/dev/null | head -1)
-    case "$dir" in ''|*-NOTFOUND) return 0 ;; esac
-    (cd "$dir/../../.." 2>/dev/null && pwd -P) || true
+    case "$dir" in /*) ;; *) return 0 ;; esac
+    prefix=$(cd "$dir/../../.." 2>/dev/null && pwd -P) || return 0
+    case "$prefix/" in "$root"/*) return 0 ;; esac
+    printf '%s\n' "$prefix"
 }
 
 # A Qt install path by its qmake name (QT_INSTALL_DOCS, QT_INSTALL_BINS,

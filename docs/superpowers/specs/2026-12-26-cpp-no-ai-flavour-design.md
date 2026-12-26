@@ -330,3 +330,13 @@ proposed and accepted as a whole, not item by item. Also the designer's:
 `--cpp` existing on `main`; the orphan branch with append-only commits; Linux
 only; freed AI keys left unbound; doctor failing on AI CLIs found on `PATH`
 even when the workbench did not install them; no offline installer.
+
+## Changed while building
+
+- `--full` and `setup.sh` are not in the export (the design kept them): `setup.sh` installs the GitHub CLI, Neovim and five language toolchains this flavour has no use for, and marking it would have doubled the marked surface. The export has the default mode and `--server`.
+- The long guides (`docs/installation.md`, `features.md`, `usage.md`, `customization.md`, `docs/README.md`) are left out of the export instead of being marked; it ships its own `README.md` and `docs/cpp.md`.
+- The export copies only files git tracks, and refuses a link that leaves the repository.
+- The Qt pretty-printers are this repository's own small set (`scripts/cpp/qt_printers.py`: QString, QByteArray, QChar, QLatin1String, Qt 6 QList, QVector). No packaged Qt 6 printers were found for Fedora or RHEL. QMap and QVariant, named in the design, are not covered.
+- Publishing waits for the repository variable `CPP_PUBLISH`.
+- Registry flavour `main` joins `ai`: rows that are not AI themselves but are left out (the GitHub dashboard).
+- `gdb` is not set up by `--cpp` on macOS.

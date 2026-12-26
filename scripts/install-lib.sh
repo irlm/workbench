@@ -58,7 +58,8 @@ clone_config() {
     fi
     mkdir -p "$(dirname "$dest")"
     stage=$(mktemp -d "${dest}.stage.XXXXXX") || return 1
-    if ! git clone ${branch_args[@]+"${branch_args[@]}"} "https://github.com/irlm/$name.git" "$stage"; then
+    # WB_CLONE_SOURCE: another place to clone from, for the checks that install a tree before it is published.
+    if ! git clone ${branch_args[@]+"${branch_args[@]}"} "${WB_CLONE_SOURCE:-https://github.com/irlm/$name.git}" "$stage"; then
         rm -rf -- "$stage"
         return 1
     fi

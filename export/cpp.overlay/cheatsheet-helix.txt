@@ -17,7 +17,8 @@ REVIEW (this config)        GOTO                        FIND
  - r   reload all files     gi       implementation       Space / global search
  - d   diff of this file    K        hover docs           Space f  file picker
  - D   diff of the repo     Space r  rename symbol        Space b  buffer picker
-                            Space a  code action          Space s  symbol picker
+ - b   gdb breakpoint     Space a  code action          Space s  symbol picker
+ - u   .ui in Designer
  ] c [ c  next/prev change  ] f [ f  next/prev function   ] t [ t  next/prev type
  ] e [ e  next/prev error   (the diff split is scratch: close it with :q!)
 

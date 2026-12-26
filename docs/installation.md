@@ -61,6 +61,18 @@ Use this when you want:
 
 You rarely need to run this by hand: `C-a s` from a workstation that has this config offers to run it on any server that does not (see [usage: SSH and Remote Servers](usage.md#ssh-and-remote-servers)). Once installed, the server's tmux announces itself to the tmux you connect from, so your local keys act on the server.
 
+## C++ and Qt
+
+`install.sh --cpp` adds the C++ tools, Qt 6 and the C++ keys to a desktop install; `--qt5` adds Qt 5 beside Qt 6. The guide is [cpp.md](cpp.md).
+
+For a machine where AI tools are not allowed there is a separate branch, `cpp`, generated from `main` without any of its AI parts. It installs with its own one-liner and follows only that branch:
+
+```bash
+curl -sL https://raw.githubusercontent.com/irlm/workbench/cpp/install.sh | bash
+```
+
+Fedora and RHEL (x86_64 and aarch64) are the systems it is checked on. The branch is written by `export/export-cpp.py` and verified by `export/check-clean.py`; it is published from CI when the repository variable `CPP_PUBLISH` is `true`. Never commit to it by hand.
+
 ## Editors
 
 Helix (`hx`) is the editor every install mode sets up: one package with its language support built in, configured from `helix/config.toml` in this repo (linked to `~/.config/helix/config.toml`, copied to `%APPDATA%\helix` on Windows). It is the review desk beside the coding agents: `-a` sends a selection to the agent pane, `-f` opens a `file:line` an agent printed, `-g` opens lazygit, and `]c` walks the changes. `hx --tutor` teaches the editing model in an hour; `C-a !` shows the cheatsheet.

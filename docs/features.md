@@ -140,3 +140,9 @@ and the theme from `scripts/appearance.py`. Nothing needs compiling.
 See [Customization and diagnostics](customization.md) for local overrides, desktop/server/compact profiles, ASCII mode, the `C-a F` command palette, worktree-aware project selection, read-only diagnostics, and regression tests. `actions.tsv` drives popup bindings and generated action help; `tools.tsv` defines required tools by profile.
 
 Status sampling uses private atomic caches. Battery samples are reused for a minute; SSH status is session-scoped. Starting tmux does not clone plugins or require network access.
+
+## C++ and Qt
+
+With `install.sh --cpp`, tmux gets keys for CMake projects: build, configure, the error list, run, tests, gdb and the Qt documentation, plus two Helix keys. They are rows of `actions.tsv` with the flavour `cpp`, backed by `scripts/cpp/`. See [cpp.md](cpp.md).
+
+The `flavour` column of `actions.tsv`, `help.tsv` and `tools.tsv` also says what the `cpp` branch leaves out: rows marked `ai` or `main` are not exported, and passages between `# ai:begin` and `# ai:end` in the shared files are removed (`export/`).

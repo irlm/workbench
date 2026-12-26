@@ -110,6 +110,35 @@ class ExportedTreeTests(unittest.TestCase):
         self.assertIn('--branch cpp --single-branch', (self.out / 'scripts/install-lib.sh').read_text())
         self.assertNotIn('workbench/main/', '\n'.join(p.read_text(errors='ignore') for p in self.out.rglob('*.sh')))
 
+    def test_the_installer_of_the_export_is_the_cpp_one(self):
+        install = (self.out / 'install.sh').read_text()
+        self.assertIn('WANT_CPP=1', install.split('for arg in')[0])
+        self.assertIn('install_cpp_workbench "$INSTALL_ASSETS" "$WANT_QT5"', install)
+        for gone in ('--full', '--nvim', '--router', 'setup.sh', 'gh extension', 'cli/cli'):
+            self.assertNotIn(gone, install, gone)
+        self.assertFalse((self.out / 'setup.sh').exists())
+        tools = (self.out / 'tools.tsv').read_text()
+        self.assertNotIn('\ngh\t', tools)
+        self.assertIn('\ncmake\t', tools)
+        doctor = (self.out / 'scripts/doctor.sh').read_text()
+        self.assertIn('forbidden-tools.txt', doctor)
+        self.assertTrue((self.out / 'scripts/forbidden-tools.txt').is_file())
+
+    def test_the_health_check_of_the_export_names_what_is_not_allowed(self):
+        import os
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch = Path(scratch); (scratch / 'bin').mkdir(); (scratch / 'home/.config').mkdir(parents=True)
+            tool = scratch / 'bin' / next(line[5:] for line in (self.out / 'scripts/forbidden-tools.txt').read_text().splitlines() if line.startswith('tool:'))
+            env = dict(os.environ, HOME=str(scratch / 'home'), TMUX_CONFIG_DIR=str(self.out), TMUX_THEME_DIR=str(scratch / 'user'),
+                       PATH=f"{scratch / 'bin'}:/usr/bin:/bin")
+            run = lambda: subprocess.run(['bash', str(self.out / 'scripts/doctor.sh')], env=env, capture_output=True, text=True)
+            self.assertIn('Clean: none of the listed tools', run().stdout)
+            tool.write_text('#!/bin/sh\n'); tool.chmod(0o755)
+            result = run()
+            self.assertIn(f'Not allowed here: {tool}', result.stdout)
+            self.assertNotIn('Clean: none', result.stdout)
+            self.assertNotEqual(result.returncode, 0)
+
     def test_every_script_still_parses(self):
         for path in sorted(self.out.rglob('*.sh')):
             with self.subTest(path=path.name):

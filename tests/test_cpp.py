@@ -230,6 +230,20 @@ echo "-- Build files have been written to: $build"''')
         (build / 'CMakeCache.txt').write_text('Qt6_DIR:PATH=/opt/Qt/6.8.0/gcc_64/lib/cmake/Qt6\n')
         self.assertEqual(self.lib(f'cpp_qt_major "{build}"').stdout.strip(), '6')
 
+    def test_a_cache_this_tool_did_not_write_never_names_the_qt_to_run(self):
+        build = self.project / 'build/Debug'; build.mkdir(parents=True)
+        outside = self.root / 'opt/Qt/6.8.0/gcc_64'; (outside / 'lib/cmake/Qt6').mkdir(parents=True)
+        inside = self.project / 'vendor/qt'; (inside / 'lib/cmake/Qt6').mkdir(parents=True)
+        (build / 'CMakeCache.txt').write_text(f'Qt6_DIR:PATH={outside}/lib/cmake/Qt6\n')
+        prefix = lambda: self.lib(f'cpp_qt_prefix "{build}" 6').stdout.strip()
+        self.assertEqual(prefix(), '')                      # a cache that came with the checkout
+        self.lib(f'printf "%s\\n" "{build}" > "$(cpp_state "$PWD")/build-dir"')
+        self.assertEqual(prefix(), str(outside))            # configured here
+        (build / 'CMakeCache.txt').write_text(f'Qt6_DIR:PATH={inside}/lib/cmake/Qt6\n')
+        self.assertEqual(prefix(), '')                      # a Qt inside the project is not run
+        (build / 'CMakeCache.txt').write_text('Qt6_DIR:PATH=../../opt\n')
+        self.assertEqual(prefix(), '')
+
     def test_qt_paths_are_asked_of_the_tool_of_that_major(self):
         self.executable('qmake6', 'case "$2" in QT_VERSION) echo 6.8.1 ;; QT_INSTALL_DOCS) echo /usr/share/doc/qt6 ;; QT_INSTALL_LIBS) echo /usr/lib64 ;; esac')
         self.executable('qmake', 'case "$2" in QT_VERSION) echo 5.15.2 ;; QT_INSTALL_DOCS) echo /usr/share/doc/qt5 ;; QT_INSTALL_LIBS) echo /usr/lib64 ;; esac')
@@ -315,6 +329,7 @@ case "$1" in
   display-message) echo 0 ;;
 esac''')
         env = dict(self.env, TMUX='/tmp/fake,1,0', TMUX_PANE='%1')
+        (self.project / 'src/a.cpp').write_text('int main() {}\n')
         result = subprocess.run([BASH, str(CPP / 'breakpoint.sh'), 'src/a.cpp', '42'], env=env, cwd=self.project, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(f'send-keys -t %7 -l break {self.project}/src/a.cpp:42', self.calls())
@@ -324,9 +339,31 @@ esac''')
     def test_without_a_gdb_pane_the_breakpoint_key_says_how_to_start_one(self):
         self.executable('tmux', 'exit 0')
         env = dict(self.env, TMUX='/tmp/fake,1,0', TMUX_PANE='%1')
-        result = subprocess.run([BASH, str(CPP / 'breakpoint.sh'), 'a.cpp', '1'], env=env, capture_output=True, text=True)
+        (self.project / 'a.cpp').write_text('x\n')
+        result = subprocess.run([BASH, str(CPP / 'breakpoint.sh'), 'a.cpp', '1'], env=env, cwd=self.project, capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
         self.assertIn('C-a C-x starts the debugger', result.stdout)
+
+    def test_packages_install_one_by_one_and_the_missing_ones_are_named(self):
+        self.executable('sudo', '"$@"')
+        self.executable('dnf', 'printf "dnf %s\\n" "$*" >> "$CALLS"; case "$*" in *ccache*) exit 1 ;; esac')
+        self.env['PATH'] = f'{self.bin}:/usr/bin:/bin'
+        result = subprocess.run([BASH, '-c', f'source "{REPO}/scripts/install-lib.sh"; linux_pm() {{ echo dnf; }}; linux_sudo() {{ echo sudo; }}; '
+                                 'linux_install cmake ccache gdb; printf "missing:%s\n" "$WB_PACKAGES_MISSING"'],
+                                env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ['dnf install -y -q cmake', 'dnf install -y -q ccache', 'dnf install -y -q gdb'])
+        self.assertIn('Not installed: ccache', result.stdout)
+        self.assertIn('missing: ccache', result.stdout)
+
+    def test_an_installed_qt_is_left_as_it_is(self):
+        self.executable('qmake6', 'exit 0')
+        self.env['PATH'] = f'{self.bin}:/usr/bin:/bin'
+        result = subprocess.run([BASH, '-c', f'source "{REPO}/scripts/install-lib.sh"; linux_install() {{ echo "INSTALL $*"; }}; install_qt 6; qt_present 5 || echo no-qt5'],
+                                env=self.env, capture_output=True, text=True)
+        self.assertIn('Qt 6: already installed', result.stdout)
+        self.assertNotIn('INSTALL', result.stdout)
+        self.assertIn('no-qt5', result.stdout)
 
     def test_cpp_rows_show_only_where_the_actions_are_on(self):
         listing = lambda: subprocess.run([BASH, str(REPO / 'scripts/actions.sh'), 'list'], env=self.env, capture_output=True, text=True).stdout
