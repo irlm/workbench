@@ -68,6 +68,12 @@ Running a GUI program and Qt Designer need a display: the machine's own screen, 
 | `cpp=on` | The C++ keys are bound (written by `install.sh --cpp`; always on in the `cpp` flavour). |
 | `cpp_pane_size=30%` | Height of the pane the build, run and tests use. |
 
+## Install notes
+
+The command-line tools (Helix, fzf, ripgrep, fd, bat, btop, zoxide, delta, difftastic) come from their GitHub releases. When a release cannot be fetched, the installer takes the distribution's package instead and says so. GitHub limits unsigned release lookups per address and hour; behind a shared address, `WB_GITHUB_TOKEN=<a read-only token>` in front of the install command lifts that limit. The token is used for those lookups only.
+
+A package the distribution does not have is named at the end of the install (`Packages that could not be installed: ...`) and the rest goes on.
+
 ## Health check
 
 `update.sh --check` reports a missing gdb, clang-format, clang-tidy, ctest or qmlls, which Qt versions CMake will find, and whether Helix's language settings are linked.
