@@ -210,6 +210,17 @@ check_install_tools() {
     fi
 }
 
+# A GitHub API reply. WB_GITHUB_TOKEN, when set, lifts the hourly limit
+# GitHub puts on unsigned requests from one address (a read-only token is
+# enough). It is taken out of the environment here, so no program this
+# install starts inherits it, and it reaches curl through a config on a file
+# descriptor, never as an argument.
+_wb_github_token="${WB_GITHUB_TOKEN:-}"
+unset WB_GITHUB_TOKEN
+github_api() {   # <path under api.github.com>
+    curl -fsSL --config <(if [ -n "$_wb_github_token" ]; then printf 'header = "Authorization: Bearer %s"\n' "$_wb_github_token"; fi) "https://api.github.com/$1"
+}
+
 # Helix: the managed editor. One archive carries the binary and its runtime,
 # so Linux takes the GitHub release into ~/.local/share/helix; macOS uses brew.
 install_helix_linux() {
@@ -217,7 +228,7 @@ install_helix_linux() {
     local arch url tmp
     arch=$(uname -m)
     echo "  Installing Helix from GitHub (helix-editor/helix)..."
-    url=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} https://api.github.com/repos/helix-editor/helix/releases/latest \
+    url=$(github_api repos/helix-editor/helix/releases/latest \
         | grep browser_download_url | grep -E "helix-[0-9.]+-${arch}-linux\.tar\.xz\"" | head -1 | cut -d '"' -f 4) || true
     [ -n "$url" ] || { echo "    Could not find a Helix release for $arch" >&2; return 1; }
     tmp=$(mktemp -d)
@@ -466,9 +477,14 @@ linux_install() {   # <package>...
 linux_enable_el_repos() {
     local sudo version
     [ -r /etc/os-release ] || return 0
-    # shellcheck disable=SC1091
-    version=$(. /etc/os-release; case " $ID ${ID_LIKE:-} " in *" fedora "*) [ "$ID" = fedora ] && exit 0 ;; esac
-        case " $ID ${ID_LIKE:-} " in *" rhel "*) printf '%s\n' "${VERSION_ID%%.*}" ;; esac)
+    # Fedora itself needs neither; "rhel" is the ID, or in ID_LIKE of its rebuilds.
+    # (No case inside $( ): the bash 3.2 of macOS cannot parse one.)
+    local id like
+    id=$(sed -n 's/^ID=//p' /etc/os-release | tr -d '"')
+    like=$(sed -n 's/^ID_LIKE=//p' /etc/os-release | tr -d '"')
+    version=$(sed -n 's/^VERSION_ID=//p' /etc/os-release | tr -d '"'); version=${version%%.*}
+    [ "$id" != fedora ] || return 0
+    case " $id $like " in *" rhel "*) ;; *) return 0 ;; esac
     [ -n "$version" ] || return 0
     sudo=$(linux_sudo) || return 0
     echo "  RHEL $version family: enabling CRB and EPEL where available..."

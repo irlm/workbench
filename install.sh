@@ -101,8 +101,7 @@ install_gh_binary() {
     command -v "$binary" &>/dev/null && return 0
     echo "  Installing $binary from GitHub ($repo)..."
     local url
-    # GITHUB_TOKEN, when set, lifts the hourly limit GitHub puts on unsigned requests from one address.
-    url=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/$repo/releases/latest" \
+    url=$(github_api "repos/$repo/releases/latest" \
         | grep "browser_download_url" \
         | grep -i "$pattern" \
         | grep -vi "sha256\|\.sig\|\.asc" \

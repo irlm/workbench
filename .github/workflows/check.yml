@@ -2,6 +2,9 @@ name: Workflow checks
 on:
   push:
   pull_request:
+# Read-only by default; the publish job alone asks for more.
+permissions:
+  contents: read
 jobs:
   unix:
     strategy:
@@ -75,7 +78,7 @@ jobs:
           path: cpp-tree
       - name: Install from the exported tree
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          WB_GITHUB_TOKEN: ${{ github.token }}   # read-only (see permissions above)
         run: |
           dnf install -y -q git which findutils
           cd cpp-tree && git init -q -b cpp && git add -A
