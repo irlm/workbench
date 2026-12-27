@@ -1,0 +1,39 @@
+key	id	label	tool	hosts	size	where	flavour
+F	palette	Search commands	fzf	all			all
+g	git	Git: lazygit	lazygit	all		target	all
+f	shell	Floating shell	-	all		target	all
+t	top	System monitor	btop|htop	all		target	all
+d	docker	Docker dashboard	lazydocker	all		target	all
+i	info	System information	-	all	100x36	target	all
+?	help	Tmux keybindings	python3&less	all			all
+!	editor-help	Editor keybindings (Helix, Neovim)	less	all			all
+n	notes	Notes	fzf	all			all
+o	projects	Projects and sessions	fzf	all			all
+/	history	Search pane history	fzf	all			all
+e	search	Web search	python3&fzf	all			all
+E	scoped-search	Web search: choose site	python3&fzf	all			all
+M	man	Manual page	man	all			all
+C	cheat	Cheat.sh reference	curl&python3	all			all
+V	tldr	tldr reference	tldr	all			all
+C-u	update	Update environment	-	all		target	all
+C-f	open-file	Open a file:line from the pane	fzf	all			all
+v	editor	Editor in this folder (split pane)	hx|nvim|vim	all			all
+C-v	editor-pick	Choose editor, once or as default	fzf	all	60x12		all
+C-d	review	Review changes: diff beside each file	fzf&git	all		target	all
+C-g	worktree	Worktree for a task	fzf&git	tmux			all
+s	ssh	SSH in new window	ssh	all			all
+P	ssh-split	SSH in split pane	ssh	all			all
+N	new-session	New session	-	all			all
+.	rename-session	Rename session	-	all			all
+,	rename-window	Rename window	-	all			all
+C-t	themes	Choose theme	python3&fzf	all			all
+A	special-days	Special day art	python3&fzf	all			all
+Space	pick	Pick and copy text	fzf	all			all
+u	urls	Pick a URL from the pane	fzf	all			all
+B	cpp-build	C++: build	cmake	tmux			cpp
+C-p	cpp-configure	C++: preset or build type	cmake&fzf	tmux			cpp
+C-e	cpp-errors	C++: errors of the last build	fzf&python3	tmux			cpp
+R	cpp-run	C++: build and run	cmake&fzf	tmux			cpp
+y	cpp-tests	C++: run tests (ctest)	ctest&fzf	tmux			cpp
+C-x	cpp-debug	C++: debug in gdb	gdb&cmake&fzf	tmux			cpp
+C-q	cpp-qtdocs	Qt documentation	fzf&w3m	tmux			cpp

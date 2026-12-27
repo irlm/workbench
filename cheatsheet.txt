@@ -1,0 +1,98 @@
+  TMUX SHORTCUTS                                                                    Prefix: Ctrl-a
+  F: search commands   |   Space/b: page   |   /: search   |   q: close
+
+
+  Panes                                             Search & reference
+
+  |          Split side by side                     /          Search pane history
+  -          Split top and bottom                   e          Web search
+  h j k l    Move left/down/up/right                E          Web search: choose site
+  C-h C-j C-k C-l                                   M          Manual page
+    Move between panes without the prefix           C          Cheat.sh reference
+    (Neovim-aware)                                  V          tldr reference
+  Arrows     Move between panes too
+  H J K L    Resize left/down/up/right
+  z          Zoom or unzoom pane                    Remote
+  x          Close pane
+  b          Move pane to a new window              F12        Switch local/remote keys (no
+  @          Join marked pane                                  prefix)
+  { }        Swap panes                             s          SSH in new window
+  m          Mark pane                              P          SSH in split pane
+  q          Show pane numbers
+  Y          Toggle synchronized typing
+                                                    Review
+
+  Windows & sessions                                C-d        Review changes: diff beside each
+                                                               file
+  c          New window                             C-g        Worktree for a task
+  X          Close window
+  w          Window tree
+  W          Choose window                          Copy mode (no prefix)
+  S          Choose session
+  Backspace  Previous session                       C-a [      Enter copy mode
+  < >        Reorder windows                        v          Begin selection
+  C-n        Enable automatic window names          y          Copy selection and exit
+  Q          Close all sessions (confirm)           C-v        Toggle rectangle selection
+  D          Choose a client to detach              H L        Start / end of line
+  N          New session                            / ?        Search forward / backward
+  .          Rename session                         Esc        Exit copy mode
+  ,          Rename window
+
+                                                    Help & plugins
+  Tools & projects
+                                                    r          Reload tmux configuration
+  g          Git: lazygit                           I          Install tmux plugins
+  f          Floating shell                         C-s        Save sessions
+  t          System monitor                         C-r        Restore sessions
+  d          Docker dashboard                       C-l        Clear pane history
+  i          System information                     T          Clock mode
+  n          Notes                                  F          Search commands
+  o          Projects and sessions                  ?          Tmux keybindings
+  C-f        Open a file:line from the pane         !          Editor keybindings (Helix, Neovim)
+  v          Editor in this folder (split pane)     C-u        Update environment
+  C-v        Choose editor, once or as default      C-t        Choose theme
+                                                    A          Special day art
+                                                    Space      Pick and copy text
+  C++ & Qt                                          u          Pick a URL from the pane
+
+  B          C++: build
+  C-p        C++: preset or build type              Shell (full setup)
+  C-e        C++: errors of the last build
+  R          C++: build and run                     z          Jump to a directory
+  y          C++: run tests (ctest)                 C-r        Search shell history
+  C-x        C++: debug in gdb                      C-t        Find files
+  C-q        Qt documentation                       Alt-c      Find directories
+                                                    dotup      Update environment
+                                                    dotcheck   Check environment
+                                                    ta         Attach or create tmux session
+
+
+  TOOL REFERENCE
+  Keys below act inside each tool; aliases run in the shell.
+
+  Helix (no prefix)                                 Btop (no prefix)
+
+  - f        Open a file:line the pane mentions     h          Help
+  - g        Lazygit                                m          Menu
+  - y        Copy selection to the clipboard        1-4        Toggle CPU/memory/network/processes
+  - r        Reload files changed on disk           Tab        Cycle boxes
+  - d / - D  Diff of this file / of the repo in     f /        Filter / search processes
+             a split (:q! closes)                   q          Quit
+  ] f [ f    Next / previous function
+             (tree-sitter)
+  ] c [ c    Next / previous change                 Git aliases (full setup)
+  ] e [ e    Next / previous diagnostic
+  Space f    File picker                            gs         Git status
+  - b        Breakpoint at this line in the gdb     gl         Git log graph
+             pane                                   gp gpl     Git push / pull
+  - u        Open this .ui file in Qt Designer      lg         Lazygit
+                                                    ll         List files with Git status
+
+  Lazygit (no prefix)
+
+  Space      Stage / unstage
+  c          Commit
+  p P        Push / pull
+  b          Branches
+  s          Stash
+  q          Quit
