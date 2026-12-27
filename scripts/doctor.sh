@@ -115,6 +115,7 @@ if [ "$profile" != server ] && wb_cpp_enabled; then
         if _version=$(cpp_qt_query "$_major" QT_VERSION); then _qt="$_qt Qt $_version"; fi
     done
     if [ -n "$_qt" ]; then printf '  C++:%s found for CMake.\n' "$_qt"; else warn 'No Qt found through qmake or qtpaths; a Qt from the Qt installer is named per project (C-a C-p, then C-e).'; fi
+    if cpp_sme_without_sve; then warn 'This CPU reports SME without SVE: gdb cannot start a program ("Unable to fetch SVE/SSVE vector length"). Boot the kernel with arm64.nosme — sudo grubby --update-kernel=ALL --args=arm64.nosme, then reboot.'; fi
     command -v qmlls >/dev/null 2>&1 || warn 'qmlls missing — QML files open without their language server.'
     _languages="${HELIX_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/helix}/languages.toml"
     [ -L "$_languages" ] && [ "$(readlink "$_languages")" = "$TMUX_CONFIG_DIR/helix/languages.toml" ] || fail "Helix languages.toml not linked from $TMUX_CONFIG_DIR/helix — run update.sh."

@@ -152,4 +152,14 @@ cpp_run_in_pane() {   # <cwd> <shell command>
 }
 
 # "a b 'c d'": words quoted for a shell command line.
+# An arm64 CPU that reports SME without SVE (Apple M4-class chips, seen from a
+# Linux guest): gdb cannot start a program there until the kernel is booted
+# with arm64.nosme.
+cpp_sme_without_sve() {   # [cpuinfo file]
+    local features
+    features=$(grep -m1 -i '^Features' "${1:-/proc/cpuinfo}" 2>/dev/null) || return 1
+    case " ${features#*:} " in *" sme "*) ;; *) return 1 ;; esac
+    case " ${features#*:} " in *" sve "*) return 1 ;; esac
+    return 0
+}
 cpp_quote() { local out="" word; for word in "$@"; do out="$out $(printf '%q' "$word")"; done; printf '%s' "${out# }"; }

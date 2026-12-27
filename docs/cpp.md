@@ -53,6 +53,8 @@ A project written for both (`find_package(QT NAMES Qt6 Qt5 ...)`) gets a row per
 
 Use a Debug or RelWithDebInfo build; the key says so when the build has no debug information.
 
+In a Linux virtual machine on a Mac with an M4-class chip, gdb stops at `run` with `Unable to fetch SVE/SSVE vector length: Invalid argument`: the processor reports SME without SVE, which gdb does not expect. Boot the kernel without SME: `sudo grubby --update-kernel=ALL --args=arm64.nosme`, then reboot. `update.sh --check` warns when the machine is in this state. Seen on Fedora 44 aarch64 under Parallels with gdb 18.1; x86_64 machines are not affected.
+
 ## A display
 
 Running a GUI program and Qt Designer need a display: the machine's own screen, or SSH with X forwarding (`ssh -X`). Without one, command-line targets still run and debug, and `- u` says that Designer cannot open.

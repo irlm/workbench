@@ -172,6 +172,13 @@ class ShellTests(unittest.TestCase):
         return subprocess.run([BASH, '-c', f'source "{CPP}/lib.sh"; {snippet}'], env=self.env, cwd=cwd or self.project,
                               capture_output=True, text=True, timeout=20)
 
+    def test_sme_without_sve_is_recognized(self):
+        info = self.root / 'cpuinfo'
+        for features, expected in (('fp asimd sme sme2 smei16i64', 0), ('fp asimd sve sme', 1), ('fp asimd', 1), ('fp smefa64', 1)):
+            info.write_text(f'processor\t: 0\nFeatures\t: {features}\n')
+            self.assertEqual(self.lib(f'cpp_sme_without_sve "{info}"').returncode, expected, features)
+        self.assertEqual(self.lib(f'cpp_sme_without_sve "{self.root}/absent"').returncode, 1)
+
     def fake_cmake(self):
         # Records its arguments; a configure writes a cache and the File API reply the query asks for.
         self.executable('cmake', r'''printf '%s\n' "$*" >> "$CALLS"
