@@ -453,8 +453,19 @@ linux_sudo() {
     printf 'sudo\n'
 }
 
+# Whether the package database already has this package (by its exact name).
+linux_package_present() {   # <package manager> <package>
+    case "$1" in
+        apt) dpkg -s "$2" >/dev/null 2>&1 ;;
+        dnf|zypper) rpm -q "$2" >/dev/null 2>&1 ;;
+        pacman) pacman -Qq "$2" >/dev/null 2>&1 ;;
+        *) return 1 ;;
+    esac
+}
+
 # Install packages one at a time, so a name this distribution does not have
-# costs that package only. The ones that could not be installed are added to
+# costs that package only. A package already present is left alone, so an
+# account that cannot use sudo is not told that it is missing. The ones that could not be installed are added to
 # WB_PACKAGES_MISSING and named; the status is 0 either way.
 WB_PACKAGES_MISSING=""
 linux_install() {   # <package>...
@@ -462,12 +473,13 @@ linux_install() {   # <package>...
     pm=$(linux_pm) || { printf '  No known package manager: install by hand: %s\n' "$*"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $*"; return 0; }
     sudo=$(linux_sudo) || { printf '  No root and no sudo: ask for these packages: %s\n' "$*"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $*"; return 0; }
     for package in "$@"; do
+        ! linux_package_present "$pm" "$package" || continue
         case "$pm" in
             apt) $sudo apt-get install -y -qq "$package" >/dev/null 2>&1 ;;
             dnf) $sudo dnf install -y -q "$package" >/dev/null 2>&1 ;;
             pacman) $sudo pacman -S --noconfirm --needed "$package" >/dev/null 2>&1 ;;
             zypper) $sudo zypper --non-interactive install "$package" >/dev/null 2>&1 ;;
-        esac || { printf '  Not installed: %s (no such package here, or its repository is off)\n' "$package"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $package"; }
+        esac || { printf '  Not installed: %s (no such package here, its repository is off, or sudo was refused)\n' "$package"; WB_PACKAGES_MISSING="$WB_PACKAGES_MISSING $package"; }
     done
     return 0
 }

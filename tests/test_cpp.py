@@ -360,7 +360,7 @@ esac''')
         self.executable('dnf', 'printf "dnf %s\\n" "$*" >> "$CALLS"; case "$*" in *ccache*) exit 1 ;; esac')
         self.env['PATH'] = f'{self.bin}:/usr/bin:/bin'
         result = subprocess.run([BASH, '-c', f'source "{REPO}/scripts/install-lib.sh"; linux_pm() {{ echo dnf; }}; linux_sudo() {{ echo sudo; }}; '
-                                 'linux_install cmake ccache gdb; printf "missing:%s\n" "$WB_PACKAGES_MISSING"'],
+                                 'linux_package_present() { [ "$2" = make ]; }; linux_install make cmake ccache gdb; printf "missing:%s\n" "$WB_PACKAGES_MISSING"'],
                                 env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), ['dnf install -y -q cmake', 'dnf install -y -q ccache', 'dnf install -y -q gdb'])
