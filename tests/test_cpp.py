@@ -67,8 +67,12 @@ class ErrorParserTests(unittest.TestCase):
         self.assertIn(('/p/src/mainwindow.cpp', '42', '17', 'error', "'ext' was not declared in this scope"), rows)
         self.assertIn(('/p/src/mainwindow.cpp', '50', '9', 'warning', "unused variable 'n' [-Wunused-variable]"), rows)
         self.assertIn(('/p/src/mainwindow.h', '12', '10', 'error', 'QtWidgets/QMainWindow: No such file or directory'), rows)
-        self.assertIn(('', '', '', 'error', 'failed: CMakeFiles/app.dir/src/mainwindow.cpp.o'), rows)
-        self.assertEqual(errors.summary(rows), '3 errors, 1 warning')
+        # ninja's FAILED line is dropped where the compiler explains the failure...
+        self.assertFalse([row for row in rows if row[4].startswith('failed: ')])
+        self.assertEqual(errors.summary(rows), '2 errors, 1 warning')
+        # ...and is all there is to show where nothing does.
+        self.assertEqual(self.rows('FAILED: [code=1] gen/version.h\nninja: build stopped: subcommand failed.\n'),
+                         [('', '', '', 'error', 'failed: [code=1] gen/version.h')])
         self.assertFalse([row for row in rows if 'In member function' in row[4] or 'In file included' in row[4]])
 
     def test_clang_colours_are_stripped_and_relative_paths_resolved(self):

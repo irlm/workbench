@@ -8,8 +8,8 @@
 
 Reads what gcc, clang, the linker, ninja, moc, uic and CMake print. A
 relative path is looked up in the build folder, then in the source folder;
-a diagnostic that names no file (a failed ninja edge, a linker line) has an
-empty path and line. Kinds: error, warning.
+a diagnostic that names no file (a linker line, or a failed ninja edge when
+nothing else explains the failure) has an empty path and line, and comes last. Kinds: error, warning.
 """
 import os
 import re
@@ -85,7 +85,13 @@ def diagnostics(lines, folders=()):
         match = NINJA.match(line)
         if match and match['kind'] == 'error':
             add('', '', '', 'error', 'ninja: ' + match['text'])
-    return rows
+    # ninja prints "FAILED: <edge>" before the compiler's own lines: it is the
+    # only thing to show when nothing else explains the failure, and noise
+    # (and a wrong count) when something does. Lines without a file go last.
+    explained = any(row[3] == 'error' and not row[4].startswith('failed: ') for row in rows)
+    if explained:
+        rows = [row for row in rows if not (row[0] == '' and row[4].startswith('failed: '))]
+    return [row for row in rows if row[0]] + [row for row in rows if not row[0]]
 
 
 def summary(rows):

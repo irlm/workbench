@@ -12,7 +12,7 @@ They are on in the `cpp` flavour of the workbench, and anywhere else after `inst
 | `C-a C-p` | Choose the preset or build type and configure. `C-e` edits extra configure arguments, `C-v` the environment for run and debug. |
 | `C-a C-e` | The errors and warnings of the last build, with the source beside each one. Enter opens the editor at that line and comes back to the list. |
 | `C-a R` | Pick an executable, build it, run it in the pane below. The last one picked is first. |
-| `C-a y` | Pick tests (`Tab` marks several), build, run them with `ctest`. The first row reruns the ones that failed. |
+| `C-a y` | Pick tests (`Tab` marks several), build, run them with `ctest`. The first row runs them all; after a failure, a row above it reruns the ones that failed. |
 | `C-a C-x` | Pick an executable, build it, start gdb on it in a pane beside the editor, with gdb's source view. |
 | `C-a C-q` | The Qt documentation installed on the machine, for the project's Qt. |
 

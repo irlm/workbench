@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # C-a y: the project's ctest tests. Tab marks several, Enter builds and runs
-# the marked ones (or the one under the cursor); the first row reruns the
-# tests that failed last time, the second runs them all.
+# the marked ones (or the one under the cursor). The first row runs them
+# all; when some failed last time, a row that reruns those comes first.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/cpp/lib.sh
@@ -16,7 +16,7 @@ try:
 except Exception:
     pass')
 [ -n "$names" ] || { printf 'No tests in %s (build once, or the project has no add_test).\n' "$build"; pause_close; exit 0; }
-picked=$({ printf '%s\n' '(rerun failed)' '(all)'; printf '%s\n' "$names"; } |
+picked=$({ [ ! -s "$build/Testing/Temporary/LastTestsFailed.log" ] || printf '%s\n' '(rerun failed)'; printf '%s\n' '(all)'; printf '%s\n' "$names"; } |
     fzf --multi --no-sort --prompt='Test > ' --header='Tab: mark several · Enter: build and run · Esc: quit') || exit 0
 [ -n "$picked" ] || exit 0
 args=()

@@ -248,13 +248,15 @@ install_helix_config() {
     local source=$1 dest="${HELIX_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/helix}/config.toml"
     [ -f "$source" ] || return 0
     mkdir -p "$(dirname "$dest")"
-    if [ -L "$dest" ]; then
-        [ "$(readlink "$dest")" = "$source" ] && return 0
-    elif [ -f "$dest" ] && ! head -3 "$dest" | grep -qE 'Managed by irlm/(workbench|tmux)'; then
-        mv -- "$dest" "$dest.backup.$(date +%Y%m%d-%H%M%S)"
-        printf 'Previous Helix config saved beside it as a .backup file\n'
+    if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$source" ]; then
+        :   # already linked; the language settings below are still looked at
+    else
+        if [ ! -L "$dest" ] && [ -f "$dest" ] && ! head -3 "$dest" | grep -qE 'Managed by irlm/(workbench|tmux)'; then
+            mv -- "$dest" "$dest.backup.$(date +%Y%m%d-%H%M%S)"
+            printf 'Previous Helix config saved beside it as a .backup file\n'
+        fi
+        ln -sfn "$source" "$dest"
     fi
-    ln -sfn "$source" "$dest"
     # The C++ and QML language settings, where the C++ actions are on.
     local languages="${source%/*}/languages.toml" root="${source%/*/*}" target="${dest%/*}/languages.toml"
     [ -f "$languages" ] || return 0
@@ -567,7 +569,7 @@ install_qt() {   # <5|6>
         return 0
     fi
     case "$(linux_pm || true):$major" in
-        dnf:6) linux_install qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel qt6-designer qt6-linguist qt6-doc ;;
+        dnf:6) linux_install qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel qt6-designer qt6-linguist qt6-doc-html ;;
         dnf:5) linux_install qt5-qtbase-devel qt5-qtdeclarative-devel qt5-qttools-devel qt5-designer qt5-linguist qt5-qtbase-doc ;;
         apt:6) linux_install qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-tools-dev-tools designer-qt6 qt6-declarative-dev-tools qt6-documentation-tools qt6-base-doc-html ;;
         apt:5) linux_install qtbase5-dev qtdeclarative5-dev qttools5-dev qttools5-dev-tools qtbase5-doc-html ;;

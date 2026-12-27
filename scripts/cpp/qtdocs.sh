@@ -11,7 +11,7 @@ docs=$(cpp_qt_query "$major" QT_INSTALL_DOCS "$build") || docs=""
 pages() { find "$docs" -name '*.html' 2>/dev/null | head -1; }
 if [ -z "$docs" ] || [ -z "$(pages)" ]; then
     printf 'The Qt %s documentation is not installed%s.\n' "$major" "${docs:+ (nothing in $docs)}"
-    case "$major" in 6) echo 'Fedora and RHEL: sudo dnf install qt6-doc   ·   Debian and Ubuntu: sudo apt install qt6-documentation-tools qt6-base-doc-html' ;;
+    case "$major" in 6) echo 'Fedora and RHEL: sudo dnf install qt6-doc-html   ·   Debian and Ubuntu: sudo apt install qt6-documentation-tools qt6-base-doc-html' ;;
                      *) echo 'Fedora and RHEL: sudo dnf install qt5-qtbase-doc   ·   Debian and Ubuntu: sudo apt install qtbase5-doc-html' ;; esac
     pause_close; exit 1
 fi
